@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $, mw ) {
+( function () {
 	if ( typeof inUnitTestEnvironment === 'undefined' ) {
 		if ( mw.config.get( 'wgArticleId' ) === 0 ||
 			mw.config.get( 'wgPageContentModel' ) !== 'wikitext' ) {
@@ -341,5 +341,5 @@
 		}
 	};
 
-}( AFCH, jQuery, mediaWiki ) );
+}() );
 // </nowiki>

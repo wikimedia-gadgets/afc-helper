@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $, mw ) {
+( function () {
 	$.extend( AFCH, {
 		/**
 		 * Perform a specific action
@@ -488,5 +488,5 @@
 		}
 	} );
 
-}( AFCH, jQuery, mediaWiki ) );
+}() );
 // </nowiki>

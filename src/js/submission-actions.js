@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $, mw ) {
+( function () {
 	/**
 	 * Creates action handlers for a submission review panel.
 	 *
@@ -766,5 +766,5 @@
 		this.handleG13 = handleG13;
 		this.handlePostponeG13 = handlePostponeG13;
 	};
-}( AFCH, jQuery, mediaWiki ) );
+}() );
 // </nowiki>
