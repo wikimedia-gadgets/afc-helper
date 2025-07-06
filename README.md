@@ -13,7 +13,7 @@ Your contributions are welcome! Please add feature requests and bug reports to [
 
 If you'd like to contribute directly to the code, that's great too! In order to maintain great code quality, please submit significant changes using pull requests so that a consistent code style can be maintained throughout the project.
 
-To serve the script locally for development, use `npm start` and follow the instructions. The [Contributing](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Articles_for_creation/Helper_script/Contributing) page has more details if you get stuck.
+To serve the script locally for development, use `npm start` and follow the instructions. The server compiles LESS on each stylesheet request. Run `npm run build` to write the stylesheet to `build/afch.css`. The [Contributing](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Articles_for_creation/Helper_script/Contributing) page has more details if you get stuck.
 
 **Protip for developers**: AFCH running using `npm start` will run in silent mode by default. That is, it will not edit any pages, but instead will output API queries to your browser console. To turn this off, add `window.afchSuppressDevEdits = false;` to your common.js file, or open a browser console and type `AFCH.consts.mockItUp = false;`
 
@@ -38,8 +38,8 @@ Below is a list of dependencies and what they are involved with, so you know wha
   * hogan.js - HTML template framework. Creates code that ends up on-wiki.
 * Dev Only
   * eslint - Used by CI and code editor
-  * grunt - Used by CI and `npm start`
-  * jest-cli - Used by CI and unit tests
+  * jest - Used by CI and unit tests
+  * less - Compiles the stylesheet for development and deployment
   * jquery - Used by CI and unit tests
 
 ### License

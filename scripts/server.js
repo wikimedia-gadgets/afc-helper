@@ -2,9 +2,7 @@
 /* eslint-disable */
 
 // Serves the script from localhost for development purposes.
-// Note that we serve the un-built JS files from src/ instead of the built JS
-// files from build/. This avoids having to run the build process every time.
-// The build process copies the JS files and the Hogan dependency.
+// Read the sources and compile styles on request so a refresh picks up edits.
 
 const child_process = require('child_process');
 const fs = require('fs');
@@ -60,22 +58,12 @@ if(!fs.existsSync(HOGAN_FILE)) {
 	child_process.execSync('npm install', { stdio: 'inherit' });
 }
 
-if(!fs.existsSync('build/afch.css')) {
-	console.log('No file found at build/afch.css; building it with "grunt build"...');
-	try {
-		child_process.execSync('grunt build', { stdio: 'inherit' });
-	} catch (e) {
-		console.error('The grunt build failed. Check the output, fix any errors, and try again.');
-		process.exit(1);
-	}
-}
+const { compileLess } = require('./build');
 
 const port = process.env.PORT || 4444;
 console.log(`Serving AFCH on port ${port} (Ctrl+C to stop). Now browse to https://test.wikipedia.org/wiki/Main_Page?withJS=MediaWiki:Setup-afch-dev.js - make sure to log in if you aren't logged in. There should be a box with a link to your personal test draft.
 
-Let us know if you see any errors: https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Articles_for_creation/Helper_script/Contributing#Need_help?
-
-Reminder: each time you change the style (.less files), you must run "grunt build" (no quotes) again.`);
+Let us know if you see any errors: https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Articles_for_creation/Helper_script/Contributing#Need_help?`);
 
 function readFile(path) {
 	return fs.readFileSync(path, { encoding: 'utf-8' });
@@ -87,10 +75,8 @@ http.createServer({}, async function (req, res) {
 		reqUrl.searchParams.set('ctype', 'text/javascript');
 		reqUrl.searchParams.set('title', 'afch-dev.js');
 	}
-	res.writeHead(200, {
-		"Content-Type": reqUrl.searchParams.get("ctype"),
-		"Access-Control-Allow-Origin": "*",
-	});
+	res.setHeader('Content-Type', reqUrl.searchParams.get('ctype'));
+	res.setHeader('Access-Control-Allow-Origin', '*');
 	var reqTitle = reqUrl.searchParams.get("title");
 
 	// This is probably the reverse of what happens to filenames in scripts/deploy.js
@@ -106,7 +92,13 @@ http.createServer({}, async function (req, res) {
 	} else if ( scriptSuffix ) {
 		content += readFile( SCRIPT_FILES[ scriptSuffix ] );
 	} else if ( reqTitle.endsWith( '.css' ) ) {
-		content += readFile("build/afch.css");
+		try {
+			content += await compileLess();
+		} catch (error) {
+			console.error(error);
+			res.writeHead(500, { 'Content-Type': 'text/plain' });
+			return res.end('LESS compilation failed. See the server console.');
+		}
 	} else if ( reqTitle.endsWith( '.js' ) ) {
 		// Serve the scripts together in the same order as the gadget definition.
 		content = GADGET_SCRIPTS.map(readFile).join('\n;\n');

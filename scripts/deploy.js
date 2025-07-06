@@ -2,31 +2,31 @@
 
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { build } = require('./build');
 const { Command } = require('commander');
 const { Mwn } = require('mwn');
 const simpleGit = require('simple-git');
 
 const TARGETS = {
-    // Mapping of files in build directory to unprefixed page names
-    'afch.js': 'afchelper.js',
-    'afch.css': 'afchelper.css',
-    'js/hogan.js': 'afchelper-hogan.js',
-    'js/core.js': 'afchelper-core.js',
-    'js/core-utils.js': 'afchelper-core-utils.js',
-    'js/wikitext-utils.js': 'afchelper-wikitext-utils.js',
-    'js/page.js': 'afchelper-page.js',
-    'js/api-actions.js': 'afchelper-api-actions.js',
-    'js/preferences.js': 'afchelper-preferences.js',
-    'js/submission.js': 'afchelper-submission.js',
-    'js/mos-order-position-finder.js': 'afchelper-mos-order-position-finder.js',
-    'js/submission-text.js': 'afchelper-submission-text.js',
-    'js/submission-warnings.js': 'afchelper-submission-warnings.js',
-    'js/submission-actions.js': 'afchelper-submission-actions.js',
-    'js/submission-forms.js': 'afchelper-submission-forms.js',
-    'js/submission-panel.js': 'afchelper-submission-panel.js',
-    'templates/tpl-preferences.html': 'afchelper-tpl-preferences.js',
-    'templates/tpl-submissions.html': 'afchelper-tpl-submissions.js',
+    // Mapping of repository paths to unprefixed page names
+    'src/afch.js': 'afchelper.js',
+    'build/afch.css': 'afchelper.css',
+    'node_modules/hogan.js/build/gh-pages/builds/2.0.0/hogan-2.0.0.js': 'afchelper-hogan.js',
+    'src/js/core.js': 'afchelper-core.js',
+    'src/js/core-utils.js': 'afchelper-core-utils.js',
+    'src/js/wikitext-utils.js': 'afchelper-wikitext-utils.js',
+    'src/js/page.js': 'afchelper-page.js',
+    'src/js/api-actions.js': 'afchelper-api-actions.js',
+    'src/js/preferences.js': 'afchelper-preferences.js',
+    'src/js/submission.js': 'afchelper-submission.js',
+    'src/js/mos-order-position-finder.js': 'afchelper-mos-order-position-finder.js',
+    'src/js/submission-text.js': 'afchelper-submission-text.js',
+    'src/js/submission-warnings.js': 'afchelper-submission-warnings.js',
+    'src/js/submission-actions.js': 'afchelper-submission-actions.js',
+    'src/js/submission-forms.js': 'afchelper-submission-forms.js',
+    'src/js/submission-panel.js': 'afchelper-submission-panel.js',
+    'src/templates/tpl-preferences.html': 'afchelper-tpl-preferences.js',
+    'src/templates/tpl-submissions.html': 'afchelper-tpl-submissions.js',
 };
 
 function readCredentialsFromFile() {
@@ -70,7 +70,6 @@ function resolveApiUrl(site) {
         .option('-p, --password <password>', 'Wiki login password')
         .option('-a, --accessToken <token>', 'OAuth2 access token (in place of username and password)')
         .option('-b, --base <base>', 'Base page name', 'MediaWiki:Gadget-')
-        .option('-f, --force', 'Add --force flag while running grunt build')
         .allowUnknownOption(false)
         .parse(process.argv);
 
@@ -89,16 +88,7 @@ function resolveApiUrl(site) {
         exit(`Incomplete login credentials: please provide either --accessToken or --username and --password. Or set them in scripts/credentials.json`);
     }
 
-    // Build step
-    let buildCmd = 'grunt build';
-    if (conf.force) buildCmd += ' --force';
-    console.log('Building afc-helper using', buildCmd);
-    const build = spawnSync(buildCmd, { shell: true, stdio: 'pipe' });
-    if (build.error || !build.stdout.toString().includes('Done')) {
-        exit('Build failed:', build.stdout.toString() || build.error);
-    } else {
-        console.log('Build succeeded!');
-    }
+    await build();
 
     // Git info
     const git = simpleGit();
@@ -128,7 +118,7 @@ function resolveApiUrl(site) {
     }
 
     for (const [fileName, pageName] of Object.entries(TARGETS)) {
-        const filePath = path.join(__dirname, '../build', fileName);
+        const filePath = path.join(__dirname, '..', fileName);
         const pageTitle = conf.base + pageName;
 
         let content = fs.readFileSync(filePath, 'utf8');
@@ -138,7 +128,7 @@ function resolveApiUrl(site) {
         }
         const editSummary = `Updating AFCH: ${branch} @ ${sha1.slice(0, 6)}`
 
-        console.log(`Deploying build/${fileName} to ${pageTitle} ...`);
+        console.log(`Deploying ${fileName} to ${pageTitle} ...`);
         const saveResponse = await bot.save(pageTitle, content, editSummary);
         if (saveResponse.nochange) {
             console.log(`\tNo change from edit`);
