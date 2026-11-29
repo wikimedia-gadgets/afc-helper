@@ -570,6 +570,10 @@
 				// display at 0px wide for some reason. We must manually fix this.
 				$afch.find( '#rejectReason_chosen' ).css( 'width', '350px' );
 
+				$afch.find( '#declineNotifyUser' ).on( 'change', function () {
+					$afch.find( '#inviteToTeahouseWrapper' ).toggleClass( 'hidden', !this.checked );
+				} ).trigger( 'change' );
+
 				// And now add the handlers for when a specific decline reason is selected
 				$afch.find( '#declineReason' ).on( 'change', () => {
 					const reason = $afch.find( '#declineReason' ).val(),

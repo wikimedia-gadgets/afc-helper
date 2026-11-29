@@ -5,6 +5,47 @@
 /* eslint-env jest */
 
 describe( 'AFCH.SubmissionForms', () => {
+	it.each( [ true, false ] )( 'preserves the Teahouse invitation state when notification initially is %s', ( initiallyNotify ) => {
+		const originalChosen = $.fn.chosen;
+		$.fn.chosen = function () {
+			return this;
+		};
+		jest.spyOn( AFCH.userData, 'get' ).mockReturnValue( false );
+		const $notify = $( '<input>' ).attr( { type: 'checkbox', id: 'declineNotifyUser' } ).prop( 'checked', initiallyNotify );
+		const $invite = $( '<input>' ).attr( { type: 'checkbox', id: 'inviteToTeahouse' } ).prop( 'checked', true );
+		const $inviteWrapper = $( '<div>' ).attr( 'id', 'inviteToTeahouseWrapper' ).append( $invite );
+		const $panel = $( '<div>' ).append( $notify, $inviteWrapper ).appendTo( document.body );
+		const forms = new AFCH.SubmissionForms( {
+			$afch: $panel,
+			page: {},
+			submission: {},
+			loadView: ( name, data, callback ) => callback()
+		} );
+
+		try {
+			forms.showDeclineOptions();
+			expect( $inviteWrapper.hasClass( 'hidden' ) ).toBe( !initiallyNotify );
+			expect( $invite.prop( 'checked' ) ).toBe( true );
+			$notify.prop( 'checked', false ).trigger( 'change' );
+			expect( $inviteWrapper.hasClass( 'hidden' ) ).toBe( true );
+			expect( $invite.prop( 'checked' ) ).toBe( true );
+			$notify.prop( 'checked', true ).trigger( 'change' );
+			expect( $inviteWrapper.hasClass( 'hidden' ) ).toBe( false );
+			expect( $invite.prop( 'checked' ) ).toBe( true );
+			$invite.prop( 'checked', false );
+			$notify.prop( 'checked', false ).trigger( 'change' );
+			expect( $inviteWrapper.hasClass( 'hidden' ) ).toBe( true );
+			expect( $invite.prop( 'checked' ) ).toBe( false );
+			$notify.prop( 'checked', true ).trigger( 'change' );
+			expect( $inviteWrapper.hasClass( 'hidden' ) ).toBe( false );
+			expect( $invite.prop( 'checked' ) ).toBe( false );
+		} finally {
+			$panel.remove();
+			$.fn.chosen = originalChosen;
+			jest.restoreAllMocks();
+		}
+	} );
+
 	describe( 'accept options', () => {
 		let originalPage, originalApi, originalChosen, $panel, forms, loadView, wikiProjectSuffix;
 

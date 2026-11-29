@@ -543,6 +543,25 @@ describe( 'submission actions', () => {
 	} );
 
 	describe( 'decline and reject workflow', () => {
+		it( 'hides the invitation option without changing it when notification is unticked', async () => {
+			await waitFor( () => $( '#afch-launch' ).length );
+			$( '#afch-launch' ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			$( '#afchDecline' ).trigger( 'click' );
+			await waitFor( () => $( '#declineNotifyUser' ).length );
+			$( '#declineReason' ).val( [ 'bio' ] ).trigger( 'change' );
+
+			expect( $( '#inviteToTeahouseWrapper' ).hasClass( 'hidden' ) ).toBe( false );
+			$( '#declineNotifyUser' ).prop( 'checked', false ).trigger( 'change' );
+			expect( $( '#inviteToTeahouseWrapper' ).hasClass( 'hidden' ) ).toBe( true );
+			expect( $( '#inviteToTeahouse' ).prop( 'checked' ) ).toBe( true );
+			$( '#declineReason' ).val( [ 'adv' ] ).trigger( 'change' );
+			expect( $( '#inviteToTeahouseWrapper' ).hasClass( 'hidden' ) ).toBe( true );
+			$( '#declineNotifyUser' ).prop( 'checked', true ).trigger( 'change' );
+			expect( $( '#inviteToahouseWrapper' ).hasClass( 'hidden' ) ).toBe( false );
+			expect( $( '#inviteToTeahouse' ).prop( 'checked' ) ).toBe( true );
+		} );
+
 		it.each( [
 			[ 'decline', false ],
 			[ 'decline', true ],
