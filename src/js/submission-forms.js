@@ -34,6 +34,17 @@
 		const handleSubmit = dependencies.handleSubmit;
 		const handlePostponeG13 = dependencies.handlePostponeG13;
 
+		function sortChosenOptions( $select ) {
+			const options = $select.children( 'option' ).get();
+			options.sort( ( a, b ) => a.text.localeCompare( b.text, undefined, { sensitivity: 'base' } ) );
+			$select.append( options );
+		}
+
+		function updateChosenOptions( $select ) {
+			sortChosenOptions( $select );
+			$select.trigger( 'liszt:updated' ).trigger( 'chosen:updated' );
+		}
+
 		/**
 		 * Adds handler for when the accept/decline/etc form is submitted
 		 * that calls a given function and passes an object to the function
@@ -231,7 +242,15 @@
 						}
 					} );
 
-					$afch.find( '#newWikiProjects' ).chosen( {
+					const $wikiProjects = $afch.find( '#newWikiProjects' );
+					const $categories = $afch.find( '#newCategories' );
+					sortChosenOptions( $wikiProjects );
+					sortChosenOptions( $categories );
+					$wikiProjects.add( $categories ).on( 'change', function () {
+						updateChosenOptions( $( this ) );
+					} );
+
+					$wikiProjects.chosen( {
 						placeholder_text_multiple: 'Start typing to filter WikiProjects...',
 						no_results_text: 'Whoops, no WikiProjects matched in database!',
 						width: '350px'
@@ -240,8 +259,8 @@
 					// Extend the chosen menu for new WikiProjects. We hackily show a
 					// "Click to manually add {{PROJECT}}" link -- sadly, jquery.chosen
 					// doesn't support this natively.
-					$afch.find( '#newWikiProjects_chzn input' ).on( 'keyup', function () {
-						const $chzn = $afch.find( '#newWikiProjects_chzn' ),
+					$afch.find( '#newWikiProjects_chzn input, #newWikiProjects_chosen input' ).on( 'keyup', function () {
+						const $chzn = $( this ).closest( '#newWikiProjects_chzn, #newWikiProjects_chosen' ),
 							$input = $( this ),
 							newProject = $input.val(),
 							$noResults = $chzn.find( 'li.no-results' );
@@ -263,14 +282,14 @@
 												.text( newProject )
 												.appendTo( $wikiprojects );
 
-											$wikiprojects.trigger( 'liszt:updated' );
+											updateChosenOptions( $wikiprojects );
 											$input.val( '' );
 										} )
 								);
 						}
 					} );
 
-					$afch.find( '#newCategories' ).chosen( {
+					$categories.chosen( {
 						placeholder_text_multiple: 'Start typing to add categories...',
 						width: '350px'
 					} );
@@ -320,8 +339,7 @@
 
 							// We've changed the <select>, now tell Chosen to
 							// rebuild the visible list
-							$categories.trigger( 'liszt:updated' );
-							$categories.trigger( 'chosen:updated' );
+							updateChosenOptions( $categories );
 							$input.val( prefix );
 							$input.css( 'width', '100%' );
 							$input.parent().css( 'width', '100%' );

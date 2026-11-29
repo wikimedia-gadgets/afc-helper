@@ -236,18 +236,18 @@ describe( 'submission actions', () => {
 			{
 				description: 'missing year categories',
 				draftCategories: '[[Category:Year of birth missing (living people)]]\n[[:Category:Living people]]',
-				selectedCategories: [ 'Year of birth missing (living people)', 'Living people' ],
+				selectedCategories: [ 'Living people', 'Year of birth missing (living people)' ],
 				lifeStatus: 'living',
 				birthYear: '',
 				deathYear: '',
 				subjectName: 'Example, Person',
-				expectedCategories: [ '[[Category:Year of birth missing (living people)]]', '[[Category:Living people]]' ],
+				expectedCategories: [ '[[Category:Living people]]', '[[Category:Year of birth missing (living people)]]' ],
 				finalSelection: null
 			},
 			{
 				description: 'a deselected wrapped category',
 				draftCategories: '{{Draftcat|[[Category:Writers]] [[Category:1900 births]]}}',
-				selectedCategories: [ 'Writers', '1900 births' ],
+				selectedCategories: [ '1900 births', 'Writers' ],
 				lifeStatus: 'unknown',
 				birthYear: '1900',
 				deathYear: '',
@@ -388,7 +388,7 @@ describe( 'submission actions', () => {
 			await waitFor( () => $( '#newWikiProjects' ).length );
 
 			expect( $( '#newWikiProjects' ).val() ).toEqual( [
-				'WikiProject Chemicals', 'WikiProject China', 'WikiProject Chemistry redirect'
+				'WikiProject Chemicals', 'WikiProject Chemistry redirect', 'WikiProject China'
 			] );
 			expect( AFCH.api.post ).not.toHaveBeenCalled();
 			expect( $( '#isBiography' ).prop( 'checked' ) ).toBe( true );
