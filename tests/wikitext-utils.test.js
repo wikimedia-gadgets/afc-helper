@@ -177,7 +177,7 @@ ${ expectedBanners }
 }}` );
 	} );
 
-	it( 'preserves a shell containing an unrecognized template', () => {
+	it( 'preserves unrecognized templates inside the consolidated shell', () => {
 		const wikicode = `{{WikiProject banner shell|1=
 {{WikiProject Chemicals}}
 {{Other banner|importance=low}}
@@ -187,10 +187,108 @@ ${ expectedBanners }
 		);
 		expect( output ).toBe( `{{WikiProject banner shell |1=
 {{subst:WPAFC/article |oldid=123}}
-}}
-{{WikiProject banner shell|1=
 {{Other banner|importance=low}}
 }}` );
+	} );
+
+	it( 'replaces repeated shells and AfC banners', () => {
+		const wikicode = `{{WikiProject banner shell |1=
+{{subst:WPAFC/article |oldid=787446}}
+{{WikiProject Biology}}
+{{WikiProject Germany}}
+}}
+{{WikiProject banner shell |1=
+{{subst:WPAFC/article |oldid=787435}}
+}}
+{{WikiProject banner shell |blp=yes |listas=Test, Novem |1=
+{{subst:WPAFC/article |oldid=787001}}
+}}`;
+		const output = AFCH.addTalkPageBanners(
+			wikicode, '', 787458, false, [ 'WikiProject Peru' ], 'unknown', ''
+		);
+		expect( output ).toBe( `{{WikiProject banner shell |1=
+{{subst:WPAFC/article |oldid=787458}}
+{{WikiProject Biology}}
+{{WikiProject Germany}}
+{{WikiProject Peru}}
+}}` );
+	} );
+
+	it( 'keeps one shell and one AfC banner when a talk page is processed repeatedly', () => {
+		const wikicode = [ 787446, 787435, 787423, 787241, 787223, 787210, 787186, 787175, 787001, 786990, 786936 ]
+			.map( ( id ) => `{{WikiProject banner shell|1=\n{{subst:WPAFC/article|oldid=${ id }}}\n}}` )
+			.join( '\n' );
+		const first = AFCH.addTalkPageBanners( wikicode, '', 787458, false, [ 'WikiProject Peru' ], 'unknown', '' );
+		const second = AFCH.addTalkPageBanners( first, '', 787459, false, [ 'WikiProject Peru' ], 'unknown', '' );
+		expect( second ).toBe( `{{WikiProject banner shell |1=
+{{subst:WPAFC/article |oldid=787459}}
+{{WikiProject Peru}}
+}}` );
+	} );
+
+	it( 'merges shell aliases while preserving nested banner contents and shell parameters', () => {
+		const wikicode = `{{WPBS|vital={{yesno|yes}}|1=
+{{WikiProject Germany|importance={{importance|high}}}}
+{{Other banner|link=[[Example|label]]|example={{WikiProject Example}}}}
+{{WPAFC/article|oldid=1}}
+}}
+{{WikiProject_banner_shell|collapsed=yes|1=
+{{WikiProject Biology|importance=low}}
+{{safesubst:Template:WPAFC/article|oldid=2}}
+}}
+{{subst:WPAFC/article|oldid=3}}
+== Discussion ==
+Text`;
+		const output = AFCH.addTalkPageBanners(
+			wikicode, 'Start', 123, false, [ 'WikiProject Peru' ], 'unknown', ''
+		);
+		expect( output ).toBe( `{{WikiProject banner shell |class=Start |vital={{yesno|yes}} |collapsed=yes |1=
+{{subst:WPAFC/article |oldid=123}}
+{{WikiProject Germany|importance={{importance|high}}}}
+{{WikiProject Biology|importance=low}}
+{{WikiProject Peru}}
+{{Other banner|link=[[Example|label]]|example={{WikiProject Example}}}}
+}}
+
+== Discussion ==
+Text` );
+	} );
+
+	it( 'retains differing parameters from multiple shells', () => {
+		const wikicode = `{{WPBS|collapsed=yes|1={{WikiProject Germany}}}}
+{{WPBS|collapsed=no|1={{WikiProject Peru}}}}`;
+		const output = AFCH.addTalkPageBanners( wikicode, '', 123, false, [], 'unknown', '' );
+		expect( output ).toBe( `{{WikiProject banner shell |collapsed=yes |collapsed=no |1=
+{{subst:WPAFC/article |oldid=123}}
+{{WikiProject Germany}}
+{{WikiProject Peru}}
+}}` );
+	} );
+
+	it( 'consolidates a shell nested in another banner parameter', () => {
+		const wikicode = '{{WikiProject Alpha|extra={{WPBS|1={{WikiProject Beta}}{{WPAFC/article}}}}}}';
+		const output = AFCH.addTalkPageBanners( wikicode, '', 123, false, [], 'unknown', '' );
+		expect( output ).toBe( `{{WikiProject banner shell |1=
+{{subst:WPAFC/article |oldid=123}}
+{{WikiProject Beta}}
+{{WikiProject Alpha|extra=}}
+}}` );
+	} );
+
+	it( 'ignores HTML comments with templates inside and prevents manually selected shells or AfC banners from being added', () => {
+		const wikicode = `<!-- {{WikiProject banner shell|{{WPAFC/article}}}} -->
+<nowiki>{{WPAFC/article}}</nowiki>
+{{WPBS|1={{subst:WPAFC/article|oldid=1}}}}
+{{Other template|note={{WPAFC/article|oldid=2}}}}`;
+		const output = AFCH.addTalkPageBanners(
+			wikicode, '', 123, false, [ 'Template:WPBS', 'subst:WPAFC/article' ], 'unknown', ''
+		);
+		expect( output ).toBe( `{{WikiProject banner shell |1=
+{{subst:WPAFC/article |oldid=123}}
+}}
+<!-- {{WikiProject banner shell|{{WPAFC/article}}}} -->
+<nowiki>{{WPAFC/article}}</nowiki>
+{{Other template|note=}}` );
 	} );
 
 	it( 'talk page is blank', () => {

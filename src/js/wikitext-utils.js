@@ -1,5 +1,151 @@
 // <nowiki>
 ( function ( AFCH, $ ) {
+	function normalizeTemplateName( name ) {
+		return name.replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim().toLowerCase();
+	}
+
+	function findTemplateRanges( wikicode ) {
+		const tokens = /<!--|<(?:nowiki|pre|source|syntaxhighlight|math)\b[^>]*>|\{\{\{|\{\{|\}\}\}|\}\}/gi;
+		const stack = [];
+		const ranges = [];
+		let token;
+		while ( ( token = tokens.exec( wikicode ) ) ) {
+			const text = token[ 0 ];
+			if ( text === '<!--' ) {
+				const end = wikicode.indexOf( '-->', tokens.lastIndex );
+				tokens.lastIndex = end === -1 ? wikicode.length : end + 3;
+			} else if ( text.charAt( 0 ) === '<' ) {
+				if ( !/\/\s*>$/.test( text ) ) {
+					const tag = text.match( /^<(\w+)/ )[ 1 ];
+					const close = new RegExp( '<\\/' + tag + '\\s*>', 'gi' );
+					close.lastIndex = tokens.lastIndex;
+					const end = close.exec( wikicode );
+					tokens.lastIndex = end ? close.lastIndex : wikicode.length;
+				}
+			} else if ( text === '{{{' || text === '{{' ) {
+				stack.push( { start: token.index, parameter: text === '{{{' } );
+			} else if ( stack.length ) {
+				const top = stack[ stack.length - 1 ];
+				if ( top.parameter && text === '}}' ) {
+					continue;
+				}
+				if ( !top.parameter && text === '}}}' ) {
+					tokens.lastIndex--;
+				}
+				stack.pop();
+				if ( !top.parameter ) {
+					const name = wikicode.slice( top.start + 2, tokens.lastIndex ).match( /^\s*(?:template\s*:\s*)?([^{}|]+?)(?=\s*(?:\||}}))/i );
+					if ( name ) {
+						ranges.push( { start: top.start, end: tokens.lastIndex, name: normalizeTemplateName( name[ 1 ] ) } );
+					}
+				}
+			}
+		}
+		return ranges.sort( ( a, b ) => a.start - b.start || b.end - a.end );
+	}
+
+	function splitTemplateParts( wikicode, separator ) {
+		const parts = [];
+		const tokens = /<!--|<(?:nowiki|pre|source|syntaxhighlight|math)\b[^>]*>|\{\{\{|\{\{|\}\}\}|\}\}|\[\[|\]\]|\||=/gi;
+		const stack = [];
+		let start = 0, token;
+		while ( ( token = tokens.exec( wikicode ) ) ) {
+			const text = token[ 0 ];
+			if ( text === '<!--' ) {
+				const end = wikicode.indexOf( '-->', tokens.lastIndex );
+				tokens.lastIndex = end === -1 ? wikicode.length : end + 3;
+			} else if ( text.charAt( 0 ) === '<' ) {
+				if ( !/\/\s*>$/.test( text ) ) {
+					const close = new RegExp( '<\\/' + text.match( /^<(\w+)/ )[ 1 ] + '\\s*>', 'gi' );
+					close.lastIndex = tokens.lastIndex;
+					tokens.lastIndex = close.exec( wikicode ) ? close.lastIndex : wikicode.length;
+				}
+			} else if ( text === '{{' || text === '{{{' || text === '[[' ) {
+				stack.push( text );
+			} else if ( text === separator && !stack.length ) {
+				parts.push( wikicode.slice( start, token.index ) );
+				start = tokens.lastIndex;
+			} else if ( ( text === '}}' && stack[ stack.length - 1 ] === '{{' ) ||
+				( text === '}}}' && stack[ stack.length - 1 ] === '{{{' ) ||
+				( text === ']]' && stack[ stack.length - 1 ] === '[[' ) ) {
+				stack.pop();
+			} else if ( text === '}}}' && stack[ stack.length - 1 ] === '{{' ) {
+				stack.pop();
+				tokens.lastIndex--;
+			}
+		}
+		parts.push( wikicode.slice( start ) );
+		return parts;
+	}
+
+	const bannerShellNames = (
+		'WikiProject banner shell|WikiProjectBanners|WikiProject Banners|WPB|WPBS|WikiProject cooperation shell|' +
+		'Wikiprojectbannershell|WikiProject Banner Shell|Wpb|WPBannerShell|Wpbs|Wikiprojectbanners|' +
+		'WP Banner Shell|WP banner shell|Bannershell|Wikiproject banner shell|WIkiProjectBanner Shell|' +
+		'WikiProjectBannerShell|WikiProject BannerShell|Coopshell|WikiprojectBannerShell|WikiProject Shell|' +
+		'Scope shell|Project shell|WikiProject shell|WikiProject banner|Wpbannershell|Multiple wikiprojects|' +
+		'Wikiproject banner holder|Project banner holder|WikiProject banner shell/test1|Article assessment|' +
+		'WikiProject bannershell'
+	).split( '|' ).map( normalizeTemplateName );
+
+	function extractTalkBanners( wikicode, state, onlyShells ) {
+		const ranges = findTemplateRanges( wikicode );
+		const parents = [];
+		let result = '', offset = 0;
+		ranges.forEach( ( range ) => {
+			while ( parents.length && parents[ parents.length - 1 ] <= range.start ) {
+				parents.pop();
+			}
+			const nested = parents.length > 0;
+			parents.push( range.end );
+			if ( range.start < offset ) {
+				return;
+			}
+			const name = range.name.replace( /^(?:subst|safesubst)\s*:\s*(?:template\s*:\s*)?/, '' );
+			const isShell = bannerShellNames.includes( name );
+			const isAfc = name === 'wpafc/article';
+			const isBanner = /^(?:wikiproject (?!banner)|football$|oka$)/i.test( name );
+			if ( !isShell && !isAfc && ( onlyShells || !isBanner || nested ) ) {
+				return;
+			}
+			const template = wikicode.slice( range.start, range.end );
+			if ( isShell ) {
+				const parts = splitTemplateParts( template.slice( 2, -2 ), '|' );
+				let positional = 0;
+				parts.slice( 1 ).forEach( ( part ) => {
+					const fields = splitTemplateParts( part, '=' );
+					const named = fields.length > 1 && fields[ 0 ].trim();
+					const key = named ? normalizeTemplateName( fields[ 0 ] ) : String( ++positional );
+					const value = named ? part.slice( fields[ 0 ].length + 1 ) : part;
+					if ( key === '1' ) {
+						const remaining = extractTalkBanners( value, state ).trim();
+						if ( remaining ) {
+							state.shellContents.push( remaining );
+						}
+					} else if ( ![ 'class', 'blp', 'listas' ].includes( key ) ) {
+						const cleanedValue = extractTalkBanners( value, state, true );
+						const param = named ? part.slice( 0, fields[ 0 ].length + 1 ).trim() + cleanedValue : key + '=' + cleanedValue.trim();
+						if ( !state.shellParams.includes( param ) ) {
+							state.shellParams.push( param );
+						}
+					}
+				} );
+			} else if ( isBanner && !isAfc ) {
+				state.banners.push( '{{' + extractTalkBanners( template.slice( 2, -2 ), state, true ) + '}}' );
+			}
+			const lineStart = wikicode.lastIndexOf( '\n', range.start - 1 ) + 1;
+			if ( lineStart >= offset && /^[ \t]*$/.test( wikicode.slice( lineStart, range.start ) ) &&
+				/^\r?\n/.test( wikicode.slice( range.end ) ) ) {
+				result += wikicode.slice( offset, lineStart );
+				offset = range.end + ( wikicode.charAt( range.end ) === '\r' ? 2 : 1 );
+			} else {
+				result += wikicode.slice( offset, range.start );
+				offset = range.end;
+			}
+		} );
+		return result + wikicode.slice( offset );
+	}
+
 	$.extend( AFCH, {
 		/**
 		 * Add a signature to text if it does not already have one.
@@ -116,24 +262,17 @@
 				wikicode = AFCH.removeTemplates( wikicode, removedWikiProjects );
 			}
 
+			wikicode = AFCH.removeTemplates( wikicode, [
+				'WPAFC/article', 'subst:WPAFC/article', 'safesubst:WPAFC/article',
+				'subst:Template:WPAFC/article', 'safesubst:Template:WPAFC/article'
+			] );
+
 			// delete |class={{{class}}} throughout the page. this is a bit too broad, but is easier than rewriting the below regexes to deal with nested templates
 			wikicode = wikicode.replace( /\s*\|\s*class\s*=\s*\{\{\{class\}\}\}/i, '' );
 
-			// build an array of all banners already on page
-			const bannerTemplates = 'wikiproject (?!banner)|football|oka';
-			const bannerTemplateRegEx = new RegExp( '{{(?:' + bannerTemplates + ')[^}]*}}', 'gi' );
-			let banners = wikicode.match( bannerTemplateRegEx ) || [];
-
-			// delete all banners already on page
-			banners.forEach( ( v ) => {
-				wikicode = wikicode.replace( v, '' );
-			} );
-
-			// delete shell already on page
-			const bannerShellTemplates = 'WikiProject banner shell|WikiProjectBanners|WikiProject Banners|WPB|WPBS|WikiProject cooperation shell|Wikiprojectbannershell|WikiProject Banner Shell|Wpb|WPBannerShell|Wpbs|Wikiprojectbanners|WP Banner Shell|WP banner shell|Bannershell|Wikiproject banner shell|WIkiProjectBanner Shell|WikiProjectBannerShell|WikiProject BannerShell|Coopshell|WikiprojectBannerShell|WikiProject Shell|Scope shell|Project shell|WikiProject shell|WikiProject banner|Wpbannershell|Multiple wikiprojects|Wikiproject banner holder|Project banner holder|WikiProject banner shell\\/test1|Article assessment|WikiProject bannershell';
-			// Leave shells containing other templates intact rather than deleting their contents.
-			const bannerShellRegEx = new RegExp( '{{(?:' + bannerShellTemplates + ')[^{}]*}}', 'is' );
-			wikicode = wikicode.replace( bannerShellRegEx, '' );
+			const state = { banners: [], shellContents: [], shellParams: [] };
+			wikicode = extractTalkBanners( wikicode, state );
+			let banners = state.banners;
 
 			// trim. makes unit tests more stable
 			wikicode = wikicode.trim();
@@ -174,7 +313,11 @@
 
 			// add banners selected in UI to array
 			for ( const key in wikiProjectsToAddOrKeep ) {
-				banners.push( '{{' + wikiProjectsToAddOrKeep[ key ] + '}}' );
+				const name = normalizeTemplateName( wikiProjectsToAddOrKeep[ key ] )
+					.replace( /^(?:(?:subst|safesubst)\s*:\s*)?(?:template\s*:\s*)?/, '' );
+				if ( name !== 'wpafc/article' && !bannerShellNames.includes( name ) ) {
+					banners.push( '{{' + wikiProjectsToAddOrKeep[ key ] + '}}' );
+				}
 			}
 
 			// remove duplicate banners, case insensitive
@@ -195,8 +338,9 @@
 			wikicode = '{{WikiProject banner shell' +
 				( newAssessment ? ' |class=' + newAssessment : '' ) +
 				bannerShellExtraParams +
+				state.shellParams.map( ( part ) => ' |' + part ).join( '' ) +
 				' |1=\n' +
-				banners.join( '\n' ) +
+				banners.concat( state.shellContents ).join( '\n' ) +
 				'\n}}\n' +
 				wikicode;
 
@@ -219,49 +363,8 @@
 		 * @return {string}
 		 */
 		removeTemplates: function ( wikicode, names ) {
-			function normalizeName( name ) {
-				return name.replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim().toLowerCase();
-			}
-
-			const removedNames = names.map( normalizeName );
-			const tokens = /<!--|<(?:nowiki|pre|source|syntaxhighlight|math)\b[^>]*>|\{\{\{|\{\{|\}\}\}|\}\}/gi;
-			const stack = [];
-			const ranges = [];
-			let token;
-			while ( ( token = tokens.exec( wikicode ) ) ) {
-				const text = token[ 0 ];
-				if ( text === '<!--' ) {
-					const end = wikicode.indexOf( '-->', tokens.lastIndex );
-					tokens.lastIndex = end === -1 ? wikicode.length : end + 3;
-				} else if ( text.charAt( 0 ) === '<' ) {
-					if ( !/\/\s*>$/.test( text ) ) {
-						const tag = text.match( /^<(\w+)/ )[ 1 ];
-						const close = new RegExp( '<\\/' + tag + '\\s*>', 'gi' );
-						close.lastIndex = tokens.lastIndex;
-						const end = close.exec( wikicode );
-						tokens.lastIndex = end ? close.lastIndex : wikicode.length;
-					}
-				} else if ( text === '{{{' || text === '{{' ) {
-					stack.push( { start: token.index, parameter: text === '{{{' } );
-				} else if ( stack.length ) {
-					const top = stack[ stack.length - 1 ];
-					if ( top.parameter && text === '}}' ) {
-						continue;
-					}
-					if ( !top.parameter && text === '}}}' ) {
-						tokens.lastIndex--;
-					}
-					stack.pop();
-					if ( !top.parameter ) {
-						const name = wikicode.slice( top.start + 2, tokens.lastIndex ).match( /^\s*(?:template\s*:\s*)?([^{}|]+?)(?=\s*(?:\||}}))/i );
-						if ( name && removedNames.indexOf( normalizeName( name[ 1 ] ) ) !== -1 ) {
-							ranges.push( { start: top.start, end: tokens.lastIndex } );
-						}
-					}
-				}
-			}
-
-			ranges.sort( ( a, b ) => a.start - b.start || b.end - a.end );
+			const removedNames = names.map( normalizeTemplateName );
+			const ranges = findTemplateRanges( wikicode ).filter( ( range ) => removedNames.includes( range.name ) );
 			let result = '', offset = 0;
 			ranges.forEach( ( range ) => {
 				if ( range.start < offset ) {
