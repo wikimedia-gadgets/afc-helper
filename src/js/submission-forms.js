@@ -364,19 +364,20 @@
 						$afch.find( '#isBiography' ).prop( 'checked', true ).trigger( 'change' );
 					}
 
-					function prefillBiographyDetails() {
-						let titleParts;
-
-						// Prefill `LastName, FirstName` for Biography if the page title is two words
+					// Prefill the subject name. An existing {{DEFAULTSORT}} takes priority.
+					const existingDefaultSort = new AFCH.Text( pageText ).getDefaultSort();
+					if ( existingDefaultSort ) {
+						$afch.find( '#subjectName' ).val( existingDefaultSort );
+					} else {
+						// Otherwise prefill `LastName, FirstName` for Biography if the page title is two words
 						// after removing any trailing parentheticals (likely disambiguation), and
 						// therefore probably safe to asssume in a `FirstName LastName` format.
 						const title = afchSubmission.shortTitle.replace( / \([\s\S]*?\)$/g, '' );
-						titleParts = title.split( ' ' );
+						const titleParts = title.split( ' ' );
 						if ( titleParts.length === 2 ) {
 							$afch.find( '#subjectName' ).val( titleParts[ 1 ] + ', ' + titleParts[ 0 ] );
 						}
 					}
-					prefillBiographyDetails();
 
 					// If subject is dead, show options for death details
 					$afch.find( '#lifeStatus' ).on( 'change', function () {

@@ -168,6 +168,8 @@
 					newText.cleanUp( /* isAccept */ true );
 
 					if ( defaultSort ) {
+						// Replace any existing {{DEFAULTSORT}} (which prefilled the form) rather than duplicating it
+						newText.removeDefaultSort();
 						newText.append( '\n' + defaultSort );
 					}
 					newText.updateCategories( uniqueCategories );

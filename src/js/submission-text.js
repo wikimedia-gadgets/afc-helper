@@ -259,6 +259,23 @@
 		return this.text.replace( /<!--[\s\S]*?(?:-->|$)|<(nowiki|pre|source|syntaxhighlight)\b[^>]*>[\s\S]*?<\/\1\s*>|<(?:nowiki|pre|source|syntaxhighlight)\b[^>]*\/\s*>/gi, '' );
 	};
 
+	// Matches {{DEFAULTSORT:key}} (and the {{DEFAULTSORT|key}} form, plus its aliases)
+	const defaultSortRegex = /\{\{\s*DEFAULT(?:SORT|SORTKEY|CATEGORYSORT)\s*[:|]\s*([^{}|]*?)\s*(?:\|[^{}]*)?\}\}/i;
+
+	/**
+	 * @return {string} Sort key of the first {{DEFAULTSORT}} outside comments and literal tags, or "" if none
+	 */
+	AFCH.Text.prototype.getDefaultSort = function () {
+		const match = this.getActiveWikitext().match( defaultSortRegex );
+		return match ? match[ 1 ] : '';
+	};
+
+	AFCH.Text.prototype.removeDefaultSort = function () {
+		const globalRegex = new RegExp( defaultSortRegex.source + '[ \\t]*\\n?', 'gi' );
+		this.text = this.text.replace( globalRegex, '' );
+		return this.text;
+	};
+
 	AFCH.Text.prototype.addUncategorizedTag = function () {
 		this.text = AFCH.removeTemplates( this.text, [ 'Uncategorized' ] );
 		const activeText = this.getActiveWikitext();

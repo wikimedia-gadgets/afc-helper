@@ -62,6 +62,21 @@ describe( 'AFCH.Text.getActiveWikitext', () => {
 	} );
 } );
 
+describe( 'AFCH.Text.getDefaultSort and removeDefaultSort', () => {
+	it( 'returns the first sort key outside comments and literal tags', () => {
+		const text = new AFCH.Text( '<!-- {{DEFAULTSORT:Skip}} -->\nLead.\n{{DEFAULTSORT:Doe, John}}\n{{DEFAULTSORT:Roe, Jane}}' );
+		expect( text.getDefaultSort() ).toBe( 'Doe, John' );
+		expect( new AFCH.Text( '{{defaultsort|Doe, John|noreplace}}' ).getDefaultSort() ).toBe( 'Doe, John' );
+		expect( new AFCH.Text( 'Lead.' ).getDefaultSort() ).toBe( '' );
+	} );
+
+	it( 'removes every DEFAULTSORT template and its line', () => {
+		const text = new AFCH.Text( 'Lead.\n{{DEFAULTSORT:Doe, John}}\n{{DEFAULTSORT|Roe, Jane}}\n[[Category:People]]' );
+		text.removeDefaultSort();
+		expect( text.get() ).toBe( 'Lead.\n[[Category:People]]' );
+	} );
+} );
+
 describe( 'AFCH.Text.addUncategorizedTag', () => {
 	it( 'places uncategorized after defaultsort and before stubs', () => {
 		const text = new AFCH.Text( '{{Short description|Example}}\n{{About|Example}}\n{{Infobox person}}\nLead.\n\n{{DEFAULTSORT:Example}}\n{{example-stub}}' );

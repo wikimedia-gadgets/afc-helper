@@ -130,13 +130,14 @@ describe( 'AFCH.SubmissionForms', () => {
 	} );
 
 	describe( 'accept options', () => {
-		let originalPage, originalApi, originalChosen, $panel, forms, loadView, wikiProjectSuffix;
+		let originalPage, originalApi, originalChosen, $panel, forms, loadView, wikiProjectSuffix, pageText;
 
 		beforeEach( () => {
 			originalPage = AFCH.Page;
 			originalApi = AFCH.api;
 			originalChosen = $.fn.chosen;
 			wikiProjectSuffix = '_chosen';
+			pageText = 'Lead.';
 			$panel = $( '<div>' ).appendTo( document.body );
 			AFCH.Page = function () {
 				this.getTemplates = () => $.Deferred().resolve( [
@@ -185,12 +186,13 @@ describe( 'AFCH.SubmissionForms', () => {
 				data.categories.forEach( ( category ) => {
 					$( '<option>' ).val( category ).text( category ).prop( 'selected', true ).appendTo( $categories );
 				} );
+				$( '<input>' ).attr( 'id', 'subjectName' ).appendTo( $panel );
 				callback();
 			} );
 			forms = new AFCH.SubmissionForms( {
 				$afch: $panel,
 				page: {
-					getText: () => $.Deferred().resolve( 'Lead.' ),
+					getText: () => $.Deferred().resolve( pageText ),
 					getCategories: () => $.Deferred().resolve( [ 'Zebra', 'apple' ] ),
 					getShortDescription: () => $.Deferred().resolve( '' )
 				},
@@ -248,6 +250,26 @@ describe( 'AFCH.SubmissionForms', () => {
 			$panel.find( container + ' .no-results a' ).trigger( 'click' );
 			expect( texts( '#newWikiProjects option' ) ).toEqual( [ 'apple', 'banana', 'Blue', 'Zebra' ] );
 			expect( texts( container + ' .selected li' ) ).toEqual( [ 'apple', 'Blue', 'Zebra' ] );
+		} );
+
+		it.each( [
+			{ name: 'colon syntax', text: 'Lead.\n{{DEFAULTSORT:Doe, John}}\n{{DEFAULTSORT:Roe, Jane}}', expected: 'Doe, John' },
+			{ name: 'pipe syntax', text: 'Lead.\n{{DEFAULTSORT|Doe, John}}', expected: 'Doe, John' },
+			{ name: 'two-word title fallback', text: 'Lead.', expected: 'Example, Jane' }
+		] )( 'prefills the subject name from $name', async ( { text, expected } ) => {
+			pageText = text;
+			forms = new AFCH.SubmissionForms( {
+				$afch: $panel,
+				page: {
+					getText: () => $.Deferred().resolve( pageText ),
+					getCategories: () => $.Deferred().resolve( [] ),
+					getShortDescription: () => $.Deferred().resolve( '' )
+				},
+				submission: { shortTitle: 'Jane Example' },
+				loadView: loadView
+			} );
+			await showAcceptOptions();
+			expect( $panel.find( '#subjectName' ).val() ).toBe( expected );
 		} );
 
 		it( 'sorts category suggestions and selections after adding one', async () => {

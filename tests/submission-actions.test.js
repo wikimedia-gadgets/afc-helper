@@ -88,6 +88,18 @@ describe( 'AFCH.SubmissionActions', () => {
 			);
 		} );
 
+		it( 'replaces an existing DEFAULTSORT with the biography subject name instead of duplicating it', () => {
+			accept( 'Example', [ 'People' ], 'Lead.\n{{DEFAULTSORT:Doe, John}}', {
+				isBiography: true,
+				birthYear: '1901',
+				lifeStatus: 'unknown',
+				subjectName: 'Doe, Johnny'
+			} );
+			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'Example' )[ 1 ].contents;
+			expect( article.match( /DEFAULTSORT/g ) ).toHaveLength( 1 );
+			expect( article ).toContain( '{{DEFAULTSORT:Doe, Johnny}}' );
+		} );
+
 		it( 'places {{Uncategorized}} in the right spot according to MOS:ORDER', () => {
 			const wikicode =
 `{{AfC submission||u=Author}}
