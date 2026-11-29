@@ -168,6 +168,9 @@ describe( 'submission actions', () => {
 		jest.spyOn( AFCH.actions, 'logCSD' ).mockImplementation( () => {} );
 		jest.spyOn( AFCH.status, 'init' ).mockImplementation( () => {} );
 		AFCH.api.get.mockImplementation( ( params ) => {
+			if ( params.list === 'backlinks' ) {
+				return $.Deferred().resolve( { query: { backlinks: [ { title: 'Linked article' } ] } } );
+			}
 			if ( params.revids ) {
 				return $.Deferred().resolve( { query: { pages: [ { revisions: [ { timestamp: '2024-01-01T00:00:00Z' } ] } ] } } );
 			}

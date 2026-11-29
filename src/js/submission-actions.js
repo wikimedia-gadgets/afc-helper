@@ -96,6 +96,42 @@
 			} );
 		}
 
+		function requestBacklinks( title, deferred, continuation ) {
+			const request = {
+				action: 'query',
+				list: 'backlinks',
+				bltitle: title,
+				blnamespace: 0,
+				bllimit: 1,
+				formatversion: 2
+			};
+			$.extend( request, continuation );
+			AFCH.api.get( request ).done( ( response ) => {
+				if ( !response || !response.query || !Array.isArray( response.query.backlinks ) ) {
+					deferred.reject();
+				} else if ( response.query.backlinks.length ) {
+					deferred.resolve( true );
+				} else if ( response.continue ) {
+					requestBacklinks( title, deferred, response.continue );
+				} else {
+					deferred.resolve( false );
+				}
+			} ).fail( () => deferred.reject() );
+		}
+
+		function checkForBacklinks( title ) {
+			const deferred = $.Deferred();
+			requestBacklinks( title, deferred );
+			return deferred;
+		}
+
+		function saveArticle( page, contents ) {
+			page.edit( {
+				contents: contents,
+				summary: 'Cleaning up accepted [[Wikipedia:Articles for creation|Articles for creation]] submission'
+			} );
+		}
+
 		function handleAccept( data ) {
 			let newText = data.afchText;
 			const categories = ( data.newCategories || [] ).slice();
@@ -144,13 +180,19 @@
 
 					if ( newPage.title.getNamespaceId() === 0 ) {
 						const articleText = new AFCH.Text( newText );
-						articleText.addUncategorizedTag();
-						newText = articleText.get();
+						checkForBacklinks( newPage.rawTitle ).done( ( hasBacklinks ) => {
+							// Uncategorized also counts as a maintenance tag, so remove it before placing Orphan.
+							articleText.set( AFCH.removeTemplates( articleText.get(), [ 'Uncategorized' ] ) );
+							articleText.updateOrphanTag( hasBacklinks );
+							articleText.addUncategorizedTag();
+							saveArticle( newPage, articleText.get() );
+						} ).fail( () => {
+							articleText.addUncategorizedTag();
+							saveArticle( newPage, articleText.get() );
+						} );
+					} else {
+						saveArticle( newPage, newText );
 					}
-					newPage.edit( {
-						contents: newText,
-						summary: 'Cleaning up accepted [[Wikipedia:Articles for creation|Articles for creation]] submission'
-					} );
 
 					// Patrol the new page if desired
 					if ( data.patrolPage ) {

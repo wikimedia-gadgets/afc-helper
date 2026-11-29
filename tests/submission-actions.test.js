@@ -13,7 +13,7 @@ describe( 'AFCH.SubmissionActions', () => {
 			originalApi = AFCH.api;
 			originalConsts = AFCH.consts;
 			edits = jest.fn();
-			apiGet = jest.fn();
+			apiGet = jest.fn( () => $.Deferred().resolve( { query: { backlinks: [ { title: 'Linked article' } ] } } ) );
 			AFCH.api = { get: apiGet };
 			AFCH.consts = { user: 'Reviewer' };
 			AFCH.Page = function ( title ) {
@@ -116,6 +116,74 @@ Lead.
 			accept( 'Example', [], wikicode );
 			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'Example' )[ 1 ].contents;
 			expect( article ).toBe( expectedWikicode );
+		} );
+
+		it( 'checks backlinks to the moved title and waits before tagging an orphan', () => {
+			const move = $.Deferred();
+			const backlinks = $.Deferred();
+			AFCH.actions.movePage.mockReturnValue( move );
+			apiGet.mockReturnValue( backlinks );
+			accept( 'New title', [ 'People' ], '{{Infobox person}}\nLead.' );
+			expect( apiGet ).not.toHaveBeenCalled();
+			move.resolve( { to: 'New title' } );
+			expect( apiGet ).toHaveBeenCalledWith( {
+				action: 'query',
+				list: 'backlinks',
+				bltitle: 'New title',
+				blnamespace: 0,
+				bllimit: 1,
+				formatversion: 2
+			} );
+			expect( edits.mock.calls.some( ( call ) => call[ 0 ] === 'New title' ) ).toBe( false );
+			backlinks.resolve( { query: { backlinks: [] } } );
+			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'New title' )[ 1 ].contents;
+			expect( article ).toBe(
+				'{{Orphan|date={{subst:CURRENTMONTHNAME}} {{subst:CURRENTYEAR}}}}\n\n' +
+				'{{Infobox person}}\nLead.\n\n[[Category:People]]\n'
+			);
+		} );
+
+		it( 'places orphan near the top and uncategorized near the bottom when both are needed', () => {
+			apiGet.mockReturnValue( $.Deferred().resolve( { query: { backlinks: [] } } ) );
+			accept( 'Example', [], '{{Infobox person}}\nLead.\n\n{{Uncategorized|date=May 2020}}\n{{example-stub}}' );
+			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'Example' )[ 1 ].contents;
+			expect( article ).toBe(
+				'{{Orphan|date={{subst:CURRENTMONTHNAME}} {{subst:CURRENTYEAR}}}}\n\n' +
+				'{{Infobox person}}\nLead.\n\n' +
+				'{{Uncategorized|date={{subst:CURRENTMONTHNAME}} {{subst:CURRENTYEAR}}}}\n\n{{example-stub}}\n'
+			);
+		} );
+
+		it( 'removes existing orphan tags when mainspace backlinks exist', () => {
+			accept( 'Example', [ 'People' ], '{{Orphan|date=May 2020}}\nLead.\n{{Orphan}}' );
+			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'Example' )[ 1 ].contents;
+			expect( article ).not.toMatch( /\{\{\s*orphan\b/i );
+			expect( article ).toContain( '[[Category:People]]' );
+		} );
+
+		it( 'follows an empty continued backlink result before deciding whether to tag', () => {
+			apiGet
+				.mockReturnValueOnce( $.Deferred().resolve( { query: { backlinks: [] }, continue: { blcontinue: 'next', continue: '-||' } } ) )
+				.mockReturnValueOnce( $.Deferred().resolve( { query: { backlinks: [ { title: 'Other article' } ] } } ) );
+			accept( 'Example', [ 'People' ], 'Lead.' );
+			expect( apiGet ).toHaveBeenLastCalledWith( expect.objectContaining( { blcontinue: 'next' } ) );
+			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'Example' )[ 1 ].contents;
+			expect( article ).not.toContain( '{{Orphan|' );
+		} );
+
+		it( 'silently preserves existing orphan tags when backlink checks fail', () => {
+			apiGet.mockReturnValue( $.Deferred().reject( 'network error' ) );
+			accept( 'Example', [ 'People' ], '{{Orphan|date=May 2020}}\nLead.' );
+			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'Example' )[ 1 ].contents;
+			expect( article ).toContain( '{{Orphan|date=May 2020}}' );
+			expect( article ).toContain( '[[Category:People]]' );
+		} );
+
+		it( 'does not treat a malformed backlink response as no backlinks', () => {
+			apiGet.mockReturnValue( $.Deferred().resolve( { query: {} } ) );
+			accept( 'Example', [ 'People' ], 'Lead.' );
+			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'Example' )[ 1 ].contents;
+			expect( article ).not.toContain( '{{Orphan|' );
 		} );
 	} );
 

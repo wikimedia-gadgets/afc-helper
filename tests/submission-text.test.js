@@ -82,6 +82,31 @@ describe( 'AFCH.Text.addUncategorizedTag', () => {
 	} );
 } );
 
+describe( 'AFCH.Text.updateOrphanTag', () => {
+	it( 'replaces existing orphan tags in the maintenance section when there are no backlinks', () => {
+		const text = new AFCH.Text(
+			'{{Short description|Example}}\n{{Orphan|date=November 2020}}\n{{Infobox person}}\nLead.\n{{orphan}}'
+		);
+		expect( text.updateOrphanTag( false ) ).toBe(
+			'{{Short description|Example}}\n\n{{Orphan|date={{subst:CURRENTMONTHNAME}} {{subst:CURRENTYEAR}}}}\n\n' +
+			'{{Infobox person}}\nLead.\n'
+		);
+	} );
+
+	it( 'removes existing orphan tags when backlinks exist without removing examples', () => {
+		const text = new AFCH.Text( '{{Orphan}}\n<!-- {{Orphan}} -->\n<nowiki>{{Orphan}}</nowiki>\nLead.' );
+		expect( text.updateOrphanTag( true ) ).toBe( '<!-- {{Orphan}} -->\n<nowiki>{{Orphan}}</nowiki>\nLead.' );
+	} );
+
+	it( 'adds the orphan tag outside comments containing an orphan example', () => {
+		const text = new AFCH.Text( '<!-- Example: {{Orphan}} -->\n{{Infobox person}}\nLead.' );
+		expect( text.updateOrphanTag( false ) ).toBe(
+			'<!-- Example: {{Orphan}} -->\n\n{{Orphan|date={{subst:CURRENTMONTHNAME}} {{subst:CURRENTYEAR}}}}\n\n' +
+			'{{Infobox person}}\nLead.\n'
+		);
+	} );
+} );
+
 describe( 'AFCH.Text.cleanUp - isAccept = true', () => {
 	it( 'should clean up {{Draft categories|[[Category:Test]]}} when isAccept is true', () => {
 		const wikicode = '{{Draft categories|[[Category:Test]]}}';

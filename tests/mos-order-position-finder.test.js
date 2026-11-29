@@ -7,11 +7,11 @@
 const MOSOrderPositionFinder = AFCH.MOSOrderPositionFinder;
 
 describe( 'hasSection(wikicode, section)', () => {
-	test( 'Uncategorized is recognized in both maintenance and improve-categories sections', () => {
+	test( 'ignores templates in comments and literal tags while preserving positions of active templates', () => {
 		const mopf = new MOSOrderPositionFinder();
-		const wikicode = 'Lead\n\n{{Uncategorized}}\n{{example-stub}}';
-		expect( mopf.hasSection( wikicode, 'maintenanceTags' ) ).toBe( true );
-		expect( mopf.hasSection( wikicode, 'improveCategories' ) ).toBe( true );
+		const wikicode = '<!-- {{Orphan}} -->\n<nowiki>{{Copy edit}}</nowiki>\n{{Infobox person}}\nLead.';
+		expect( mopf.hasSection( wikicode, 'maintenanceTags' ) ).toBe( false );
+		expect( mopf.getSectionPosition( wikicode, 'infoboxes' ) ).toBe( wikicode.indexOf( '{{Infobox person}}' ) );
 	} );
 
 	test( 'Section exists', () => {

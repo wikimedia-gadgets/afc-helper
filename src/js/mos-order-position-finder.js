@@ -199,7 +199,6 @@ AFCH.MOSOrderPositionFinder = class MOSOrderPositionFinder {
 			improveCategories: -1,
 			bottom: this.wikitext.length
 		};
-		// </nowiki>
 
 		// https://en.wikipedia.org/w/index.php?title=Special:WhatLinksHere/Template:Short_description&hidelinks=1&hidetrans=1
 		this.sectionStartPositions.shortDescription = this._lookForTemplates( this.wikitext, [
@@ -865,7 +864,7 @@ AFCH.MOSOrderPositionFinder = class MOSOrderPositionFinder {
 
 		this.sectionStartPositions.stubTemplates = this._lookForRegEx( this.wikitext, /\{\{[^}]*-stub\}\}/i );
 
-		this.sectionStartPositions.improveCategories = this._lookForTemplates( this.wikitext, [ 'Improve categories', 'Uncategorized' ] );
+		this.sectionStartPositions.improveCategories = this._lookForTemplates( this.wikitext, [ 'Improve categories' ] );
 
 		// If the body is the same position as any of the appendices, set body to -1, since there isn't really a body, just appendices.
 		const appendices = [
@@ -937,7 +936,11 @@ AFCH.MOSOrderPositionFinder = class MOSOrderPositionFinder {
 		}
 		regExString = regExString.slice( 0, -1 ); // delete last character |
 		regExString += ')(?![ -\\|]section)'; // don't match section maintenance tags, e.g. {{More citations needed section}} and {{More citations needed|section}}
-		const matches = haystack.match( new RegExp( regExString, 'i' ) );
+		const searchableText = haystack.replace(
+			/<!--[\s\S]*?(?:-->|$)|<(?:nowiki|pre|source|syntaxhighlight|math)\b[^>]*\/\s*>|<(nowiki|pre|source|syntaxhighlight|math)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi,
+			( match ) => match.replace( /[^\r\n]/g, ' ' )
+		);
+		const matches = searchableText.match( new RegExp( regExString, 'i' ) );
 		return matches ? matches.index : -1;
 	}
 
@@ -1001,3 +1004,4 @@ AFCH.MOSOrderPositionFinder = class MOSOrderPositionFinder {
 		}
 	}
 };
+// </nowiki>

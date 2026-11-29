@@ -293,6 +293,17 @@
 		);
 	};
 
+	AFCH.Text.prototype.updateOrphanTag = function ( hasBacklinks ) {
+		this.text = AFCH.removeTemplates( this.text, [ 'Orphan' ] );
+		if ( hasBacklinks ) {
+			return this.text;
+		}
+		return this.addWikitextToSection(
+			'{{Orphan|date={{subst:CURRENTMONTHNAME}} {{subst:CURRENTYEAR}}}}',
+			'maintenanceTags'
+		);
+	};
+
 	AFCH.Text.prototype.updateShortDescription = function ( existingShortDescription, newShortDescription ) {
 		const shortDescTemplateExists = /\{\{[Ss]hort ?desc(ription)?\s*\|/.test( this.text );
 		const shortDescExists = !!existingShortDescription;
