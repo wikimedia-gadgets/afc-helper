@@ -558,8 +558,35 @@ describe( 'submission actions', () => {
 			$( '#declineReason' ).val( [ 'adv' ] ).trigger( 'change' );
 			expect( $( '#inviteToTeahouseWrapper' ).hasClass( 'hidden' ) ).toBe( true );
 			$( '#declineNotifyUser' ).prop( 'checked', true ).trigger( 'change' );
-			expect( $( '#inviteToahouseWrapper' ).hasClass( 'hidden' ) ).toBe( false );
+			expect( $( '#inviteToTeahouseWrapper' ).hasClass( 'hidden' ) ).toBe( false );
 			expect( $( '#inviteToTeahouse' ).prop( 'checked' ) ).toBe( true );
+		} );
+
+		it( 'previews a decline comment once per typing pause after changing the reason repeatedly', async () => {
+			AFCH.api.parse = jest.fn( () => $.Deferred().resolve( '' ) );
+			await waitFor( () => $( '#afch-launch' ).length );
+			$( '#afch-launch' ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			$( '#afchDecline' ).trigger( 'click' );
+			await waitFor( () => $( '#declineTextarea' ).length );
+			$( '#declineReason' ).val( [ 'bio' ] ).trigger( 'change' );
+			$( '#declineReason' ).val( [ 'adv' ] ).trigger( 'change' );
+			$( '#declineReason' ).val( [ 'bio' ] ).trigger( 'change' );
+
+			jest.useFakeTimers();
+			try {
+				$( '#declineTextarea' ).val( 'Some text' ).trigger( 'keyup' );
+				jest.advanceTimersByTime( 500 );
+				expect( AFCH.api.parse ).toHaveBeenCalledTimes( 1 );
+
+				$( '#rejectReason' ).val( [ 'n' ] ).trigger( 'change' );
+				$( '#rejectReason' ).val( [ 'n' ] ).trigger( 'change' );
+				$( '#rejectTextarea' ).val( 'Some text' ).trigger( 'keyup' );
+				jest.advanceTimersByTime( 500 );
+				expect( AFCH.api.parse ).toHaveBeenCalledTimes( 2 );
+			} finally {
+				jest.useRealTimers();
+			}
 		} );
 
 		it.each( [

@@ -298,21 +298,14 @@
 					// Since jquery.chosen doesn't natively support dynamic results,
 					// we sneakily inject some dynamic suggestions instead. Consider
 					// switching to something like Select2 to avoid this hackery...
-					$afch.find( '#newCategories_chosen input' ).on( 'keyup', function ( e ) {
-						const $input = $( this ),
-							prefix = $input.val(),
+					// Debounced so we query the API once typing pauses, not on every keystroke
+					const suggestCategories = mw.util.debounce( 500, ( $input ) => {
+						const prefix = $input.val(),
 							$categories = $afch.find( '#newCategories' );
 
-						// Ignore up/down keys to allow users to navigate through the suggestions,
-						// and don't show results when an empty string is provided
-						if ( [ 38, 40 ].indexOf( e.which ) !== -1 || !prefix ) {
+						if ( !prefix ) {
 							return;
 						}
-
-						// The worst hack. Because Chosen keeps messing with the
-						// width of the text box, keep on resetting it to 100%
-						$input.css( 'width', '100%' );
-						$input.parent().css( 'width', '100%' );
 
 						AFCH.api.getCategoriesByPrefix( prefix ).done( ( categories ) => {
 
@@ -346,6 +339,23 @@
 						} );
 					} );
 
+					$afch.find( '#newCategories_chosen input' ).on( 'keyup', function ( e ) {
+						const $input = $( this );
+
+						// Ignore up/down keys to allow users to navigate through the suggestions,
+						// and don't show results when an empty string is provided
+						if ( [ 38, 40 ].indexOf( e.which ) !== -1 || !$input.val() ) {
+							return;
+						}
+
+						// The worst hack. Because Chosen keeps messing with the
+						// width of the text box, keep on resetting it to 100%
+						$input.css( 'width', '100%' );
+						$input.parent().css( 'width', '100%' );
+
+						suggestCategories( $input );
+					} );
+
 					// Show bio options if Biography option checked
 					$afch.find( '#isBiography' ).on( 'change', function () {
 						$afch.find( '#bioOptionsWrapper' ).toggleClass( 'hidden', !this.checked );
@@ -375,21 +385,16 @@
 
 					// Show an error if the page title already exists in the mainspace,
 					// or if the title is create-protected and user is not an admin
-					$afch.find( '#newTitle' ).on( 'keyup', function () {
+					const $titleField = $afch.find( '#newTitle' );
+
+					// Debounced so we query the API once typing pauses, not on every keystroke
+					const checkTitle = mw.util.debounce( 500, () => {
 						let page,
 							linkToPage,
-							$field = $( this ),
+							$field = $titleField,
 							$status = $afch.find( '#titleStatus' ),
 							$submitButton = $afch.find( '#afchSubmitForm' ),
 							value = $field.val();
-
-						// Reset to a pure state
-						$field.removeClass( 'bad-input' );
-						$status.text( '' );
-						$submitButton
-							.removeClass( 'disabled' )
-							.css( 'pointer-events', 'auto' )
-							.text( 'Accept & publish' );
 
 						// If there is no value, die now, because otherwise mw.Title
 						// will throw an exception due to an invalid title
@@ -403,6 +408,10 @@
 							action: 'query',
 							titles: 'Talk:' + page.rawTitle
 						} ).done( ( data ) => {
+							// Ignore responses for a title the user has since changed
+							if ( $field.val() !== value ) {
+								return;
+							}
 							if ( !data.query.pages.hasOwnProperty( '-1' ) ) {
 								$status.html( 'The talk page for "' + linkToPage + '" exists.' );
 							}
@@ -423,6 +432,10 @@
 							} )
 						).then( ( rawBlacklist, rawInfo ) => {
 							let errorHtml, buttonText;
+
+							if ( $field.val() !== value ) {
+								return;
+							}
 
 							// Get just the result, not the Promise object
 							let blacklistResult = rawBlacklist[ 0 ],
@@ -490,8 +503,19 @@
 						} );
 					} );
 
+					$titleField.on( 'keyup', () => {
+						// Reset to a pure state right away; the check itself is debounced
+						$titleField.removeClass( 'bad-input' );
+						$afch.find( '#titleStatus' ).text( '' );
+						$afch.find( '#afchSubmitForm' )
+							.removeClass( 'disabled' )
+							.css( 'pointer-events', 'auto' )
+							.text( 'Accept & publish' );
+						checkTitle();
+					} );
+
 					// Update titleStatus
-					$afch.find( '#newTitle' ).trigger( 'keyup' );
+					$titleField.trigger( 'keyup' );
 
 				} );
 
@@ -676,10 +700,7 @@
 					// If a reason has been specified, show the textarea, notify
 					// option, and the submit form button
 					$afch.find( '#declineTextarea' ).add( '#declineNotifyWrapper' ).add( '#afchSubmitForm' )
-						.toggleClass( 'hidden', !reason || !reason.length )
-						.on( 'keyup', mw.util.debounce( 500, () => {
-							previewComment( $( '#declineTextarea' ), $( '#declineInputPreview' ) );
-						} ) );
+						.toggleClass( 'hidden', !reason || !reason.length );
 				} ); // End change handler for the decline reason select box
 
 				// And the the handlers for when a specific REJECT reason is selected
@@ -689,11 +710,18 @@
 					// If a reason has been specified, show the textarea, notify
 					// option, and the submit form button
 					$afch.find( '#rejectTextarea' ).add( '#rejectNotifyWrapper' ).add( '#afchSubmitForm' )
-						.toggleClass( 'hidden', !reason || !reason.length )
-						.on( 'keyup', mw.util.debounce( 500, () => {
-							previewComment( $( '#rejectTextarea' ), $( '#rejectInputPreview' ) );
-						} ) );
+						.toggleClass( 'hidden', !reason || !reason.length );
 				} ); // End change handler for the reject reason select box
+
+				// Bound once (not in the reason change handlers) so each pause in typing
+				// triggers a single preview request. The decline textarea is recreated
+				// whenever the reason changes, so delegate from its persistent wrapper.
+				$afch.find( '#declineInputWrapper' ).on( 'keyup', '#declineTextarea', mw.util.debounce( 500, () => {
+					previewComment( $( '#declineTextarea' ), $( '#declineInputPreview' ) );
+				} ) );
+				$afch.find( '#rejectTextarea' ).on( 'keyup', mw.util.debounce( 500, () => {
+					previewComment( $( '#rejectTextarea' ), $( '#rejectInputPreview' ) );
+				} ) );
 
 				// Attach the preview event listener
 				$afch.find( '#previewTrigger' ).on( 'click', function () {
@@ -795,61 +823,67 @@
 						.text( 'Submit' );
 				}
 
+				// Show an error if there's no such user. Debounced so we query the API once
+				// typing pauses, and bound once rather than on every select change.
+				const checkSubmitter = mw.util.debounce( 500, () => {
+					const $field = $afch.find( '#submitterName' ),
+						$status = $( '#submitterNameStatus' ),
+						$submitButton = $afch.find( '#afchSubmitForm' ),
+						submitter = $field.val(),
+						isOtherSelected = () => $afch.find( '#submitType' ).val() === 'other';
+
+					// If there's no value, don't even try
+					if ( !submitter || !isOtherSelected() ) {
+						return;
+					}
+
+					// Check if the user string starts with "User:", because Template:AfC submission dies horribly if it does
+					if ( submitter.lastIndexOf( 'User:', 0 ) === 0 ) {
+						$field.addClass( 'bad-input' );
+						$status.text( 'Remove "User:" from the beginning.' );
+						$submitButton
+							.addClass( 'disabled' )
+							.css( 'pointer-events', 'none' )
+							.text( 'Invalid user name' );
+						return;
+					}
+
+					// Check if there is such a user
+					AFCH.api.get( {
+						action: 'query',
+						list: 'users',
+						ususers: submitter
+					} ).done( ( data ) => {
+						// Ignore responses for a name the user has since changed
+						if ( $field.val() !== submitter || !isOtherSelected() ) {
+							return;
+						}
+						if ( data.query.users[ 0 ].missing !== undefined ) {
+							$field.addClass( 'bad-input' );
+							$status.text( 'No user named "' + submitter + '".' );
+							$submitButton
+								.addClass( 'disabled' )
+								.css( 'pointer-events', 'none' )
+								.text( 'No such user' );
+						}
+					} );
+				} );
+
+				$afch.find( '#submitterName' ).on( 'keyup', () => {
+					resetStatus();
+					checkSubmitter();
+				} );
+
 				// Show the other textbox when `other` is selected in the menu
 				$afch.find( '#submitType' ).on( 'change', () => {
 					const isOtherSelected = $afch.find( '#submitType' ).val() === 'other';
 
-					if ( isOtherSelected ) {
-						$afch.find( '#submitterNameWrapper' ).removeClass( 'hidden' );
-						$afch.find( '#submitterName' ).trigger( 'keyup' );
-					} else {
-						$afch.find( '#submitterNameWrapper' ).addClass( 'hidden' );
-					}
-
+					$afch.find( '#submitterNameWrapper' ).toggleClass( 'hidden', !isOtherSelected );
 					resetStatus();
 
-					// Show an error if there's no such user
-					$afch.find( '#submitterName' ).on( 'keyup', function () {
-						const $field = $( this ),
-							$status = $( '#submitterNameStatus' ),
-							$submitButton = $afch.find( '#afchSubmitForm' ),
-							submitter = $field.val();
-
-						// Reset form
-						resetStatus();
-
-						// If there's no value, don't even try
-						if ( !submitter || !isOtherSelected ) {
-							return;
-						}
-
-						// Check if the user string starts with "User:", because Template:AfC submission dies horribly if it does
-						if ( submitter.lastIndexOf( 'User:', 0 ) === 0 ) {
-							$field.addClass( 'bad-input' );
-							$status.text( 'Remove "User:" from the beginning.' );
-							$submitButton
-								.addClass( 'disabled' )
-								.css( 'pointer-events', 'none' )
-								.text( 'Invalid user name' );
-							return;
-						}
-
-						// Check if there is such a user
-						AFCH.api.get( {
-							action: 'query',
-							list: 'users',
-							ususers: submitter
-						} ).done( ( data ) => {
-							if ( data.query.users[ 0 ].missing !== undefined ) {
-								$field.addClass( 'bad-input' );
-								$status.text( 'No user named "' + submitter + '".' );
-								$submitButton
-									.addClass( 'disabled' )
-									.css( 'pointer-events', 'none' )
-									.text( 'No such user' );
-							}
-						} );
-					} );
+					if ( isOtherSelected ) {
+						checkSubmitter();
+					}
 				} );
 			} );
 

@@ -46,6 +46,89 @@ describe( 'AFCH.SubmissionForms', () => {
 		}
 	} );
 
+	describe( 'submit options', () => {
+		let originalApi, $panel, requests;
+
+		beforeEach( () => {
+			jest.useFakeTimers();
+			originalApi = AFCH.api;
+			requests = [];
+			AFCH.api = {
+				get: jest.fn( ( params ) => {
+					const request = $.Deferred();
+					requests.push( { name: params.ususers, request } );
+					return request;
+				} )
+			};
+			$panel = $( '<div>' ).appendTo( document.body );
+			const forms = new AFCH.SubmissionForms( {
+				$afch: $panel,
+				page: {},
+				submission: { submitters: [ 'Previous' ] },
+				loadView: ( name, data, callback ) => {
+					$panel.append(
+						$( '<select>' ).attr( 'id', 'submitType' ).append(
+							$( '<option>' ).val( 'self' ), $( '<option>' ).val( 'other' )
+						),
+						$( '<div>' ).attr( 'id', 'submitterNameWrapper' ).append(
+							$( '<input>' ).attr( 'id', 'submitterName' )
+						),
+						$( '<div>' ).attr( 'id', 'submitterNameStatus' ),
+						$( '<button>' ).attr( 'id', 'afchSubmitForm' )
+					);
+					callback();
+				}
+			} );
+			forms.showSubmitOptions();
+			$( '#submitType' ).val( 'other' ).trigger( 'change' );
+		} );
+
+		afterEach( () => {
+			jest.useRealTimers();
+			AFCH.api = originalApi;
+			$panel.remove();
+		} );
+
+		function type( value ) {
+			$( '#submitterName' ).val( value ).trigger( 'keyup' );
+		}
+
+		it( 'checks the user once after typing pauses', () => {
+			type( 'F' );
+			type( 'Fo' );
+			type( 'Foo' );
+			expect( AFCH.api.get ).not.toHaveBeenCalled();
+			jest.advanceTimersByTime( 500 );
+			expect( AFCH.api.get ).toHaveBeenCalledTimes( 1 );
+			expect( requests[ 0 ].name ).toBe( 'Foo' );
+		} );
+
+		it( 'ignores a late response for a name that was since changed', () => {
+			type( 'Fo' );
+			jest.advanceTimersByTime( 500 );
+			type( 'Foo' );
+			requests[ 0 ].request.resolve( { query: { users: [ { name: 'Fo', missing: '' } ] } } );
+			expect( $( '#submitterName' ).hasClass( 'bad-input' ) ).toBe( false );
+			expect( $( '#afchSubmitForm' ).hasClass( 'disabled' ) ).toBe( false );
+		} );
+
+		it( 'disables submitting for a missing user', () => {
+			type( 'Nobody' );
+			jest.advanceTimersByTime( 500 );
+			requests[ 0 ].request.resolve( { query: { users: [ { name: 'Nobody', missing: '' } ] } } );
+			expect( $( '#submitterName' ).hasClass( 'bad-input' ) ).toBe( true );
+			expect( $( '#afchSubmitForm' ).hasClass( 'disabled' ) ).toBe( true );
+		} );
+
+		it( 'does not duplicate checks after changing the submit type repeatedly', () => {
+			$( '#submitType' ).val( 'self' ).trigger( 'change' );
+			$( '#submitType' ).val( 'other' ).trigger( 'change' );
+			type( 'Foo' );
+			jest.advanceTimersByTime( 500 );
+			expect( AFCH.api.get ).toHaveBeenCalledTimes( 1 );
+		} );
+	} );
+
 	describe( 'accept options', () => {
 		let originalPage, originalApi, originalChosen, $panel, forms, loadView, wikiProjectSuffix;
 
@@ -117,6 +200,7 @@ describe( 'AFCH.SubmissionForms', () => {
 		} );
 
 		afterEach( () => {
+			jest.useRealTimers();
 			jest.restoreAllMocks();
 			AFCH.Page = originalPage;
 			AFCH.api = originalApi;
@@ -168,7 +252,13 @@ describe( 'AFCH.SubmissionForms', () => {
 
 		it( 'sorts category suggestions and selections after adding one', async () => {
 			await showAcceptOptions();
+			jest.useFakeTimers();
 			$panel.find( '#newCategories_chosen input' ).val( 'a' ).trigger( 'keyup' );
+			$panel.find( '#newCategories_chosen input' ).val( 'al' ).trigger( 'keyup' );
+			expect( AFCH.api.getCategoriesByPrefix ).not.toHaveBeenCalled();
+			jest.advanceTimersByTime( 500 );
+			expect( AFCH.api.getCategoriesByPrefix ).toHaveBeenCalledTimes( 1 );
+			expect( AFCH.api.getCategoriesByPrefix ).toHaveBeenCalledWith( 'al' );
 			expect( texts( '#newCategories option' ) ).toEqual( [ 'alpha', 'apple', 'Beta', 'Zebra', 'Zulu' ] );
 			$panel.find( '#newCategories option' ).filter( function () {
 				return this.value === 'Beta';
