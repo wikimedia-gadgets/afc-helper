@@ -5,6 +5,42 @@
 /* eslint-env jest, node */
 /* eslint-disable quotes */
 
+describe( 'AFCH.Text.updateAfcTemplates', () => {
+	it( 'places AfC templates at the top of the wikitext', () => {
+		const text = new AFCH.Text( '{{Short description|Example}}\nLead.' );
+		expect( text.updateAfcTemplates( '{{AfC submission|t}}' ) ).toBe(
+			'{{AfC submission|t}}\n{{Short description|Example}}\nLead.\n'
+		);
+	} );
+} );
+
+describe( 'AFCH.Text.updateCategories', () => {
+	it( 'replaces categories in the categories section', () => {
+		const text = new AFCH.Text(
+			'{{DEFAULTSORT:Example}}\n{{example-stub}}\nLead.\n[[Category:Old]]'
+		);
+		expect( text.updateCategories( [ 'People' ] ) ).toBe(
+			'{{DEFAULTSORT:Example}}\n\n[[Category:People]]\n\n' +
+			'{{example-stub}}\nLead.\n'
+		);
+	} );
+
+	it( 'removes existing categories when none are selected', () => {
+		const text = new AFCH.Text( 'Lead.\n[[Category:Old]]' );
+		expect( text.updateCategories( [] ) ).toBe( 'Lead.\n' );
+	} );
+} );
+
+describe( 'AFCH.Text.updateShortDescription', () => {
+	it( 'places short descriptions in MOS order', () => {
+		const text = new AFCH.Text( '{{About|Example}}\n{{Infobox person}}\nLead.' );
+		text.updateShortDescription( '', 'Summary' );
+		expect( text.get() ).toBe(
+			'{{Short description|Summary}}\n{{About|Example}}\n{{Infobox person}}\nLead.\n'
+		);
+	} );
+} );
+
 describe( 'AFCH.Text.addWikitextToSection', () => {
 	it( 'inserts wikitext in the requested section', () => {
 		const text = new AFCH.Text( '{{Short description|Example}}\n{{Infobox person}}\nLead.\n\n[[Category:People]]' );
