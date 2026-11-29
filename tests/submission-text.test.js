@@ -75,6 +75,13 @@ describe( 'AFCH.Text.getDefaultSort and removeDefaultSort', () => {
 		text.removeDefaultSort();
 		expect( text.get() ).toBe( 'Lead.\n[[Category:People]]' );
 	} );
+
+	it( 'keeps DEFAULTSORT examples in comments and literal tags', () => {
+		const wikicode = '<!-- {{DEFAULTSORT:Comment}} -->\nLead.\n<nowiki>{{DEFAULTSORT:Literal}}</nowiki>\n{{DEFAULTSORT:Doe, John}}\n{{DEFAULTSORT:Roe, Jane}}';
+		const text = new AFCH.Text( wikicode );
+		text.removeDefaultSort();
+		expect( text.get() ).toBe( '<!-- {{DEFAULTSORT:Comment}} -->\nLead.\n<nowiki>{{DEFAULTSORT:Literal}}</nowiki>\n' );
+	} );
 } );
 
 describe( 'AFCH.Text.addUncategorizedTag', () => {

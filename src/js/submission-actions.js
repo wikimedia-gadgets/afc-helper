@@ -170,7 +170,7 @@
 					if ( defaultSort ) {
 						// Replace any existing {{DEFAULTSORT}} (which prefilled the form) rather than duplicating it
 						newText.removeDefaultSort();
-						newText.append( '\n' + defaultSort );
+						newText.addWikitextToSection( defaultSort, 'defaultSort' );
 					}
 					newText.updateCategories( uniqueCategories );
 

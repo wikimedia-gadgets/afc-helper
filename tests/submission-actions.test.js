@@ -100,6 +100,33 @@ describe( 'AFCH.SubmissionActions', () => {
 			expect( article ).toContain( '{{DEFAULTSORT:Doe, Johnny}}' );
 		} );
 
+		it( 'places the biography DEFAULTSORT in MOS order before categories and stub templates', () => {
+			accept( 'Example', [ 'People' ], 'Lead.\n\n{{example-stub}}', {
+				isBiography: true,
+				birthYear: '1901',
+				lifeStatus: 'unknown',
+				subjectName: 'Doe, John'
+			} );
+			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'Example' )[ 1 ].contents;
+			const sortKey = article.indexOf( '{{DEFAULTSORT:Doe, John}}' );
+			expect( sortKey ).toBeGreaterThan( -1 );
+			expect( sortKey ).toBeLessThan( article.indexOf( '[[Category:People]]' ) );
+			expect( sortKey ).toBeLessThan( article.indexOf( '{{example-stub}}' ) );
+		} );
+
+		it( 'keeps DEFAULTSORT examples in comments when replacing the sort key', () => {
+			accept( 'Example', [ 'People' ], 'Lead.\n<!-- {{DEFAULTSORT:Example}} -->\n{{DEFAULTSORT:Doe, John}}', {
+				isBiography: true,
+				birthYear: '1901',
+				lifeStatus: 'unknown',
+				subjectName: 'Doe, Johnny'
+			} );
+			const article = edits.mock.calls.find( ( call ) => call[ 0 ] === 'Example' )[ 1 ].contents;
+			expect( article ).toContain( '<!-- {{DEFAULTSORT:Example}} -->' );
+			expect( article.match( /\{\{DEFAULTSORT:Doe, John\}\}/g ) ).toBeNull();
+			expect( article.match( /\{\{DEFAULTSORT:Doe, Johnny\}\}/g ) ).toHaveLength( 1 );
+		} );
+
 		it( 'places {{Uncategorized}} in the right spot according to MOS:ORDER', () => {
 			const wikicode =
 `{{AfC submission||u=Author}}

@@ -255,8 +255,11 @@
 		return this.text;
 	};
 
+	// Comments and literal tags, whose contents are not real wikitext
+	const literalSource = '<!--[\\s\\S]*?(?:-->|$)|<(nowiki|pre|source|syntaxhighlight)\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>|<(?:nowiki|pre|source|syntaxhighlight)\\b[^>]*\\/\\s*>';
+
 	AFCH.Text.prototype.getActiveWikitext = function () {
-		return this.text.replace( /<!--[\s\S]*?(?:-->|$)|<(nowiki|pre|source|syntaxhighlight)\b[^>]*>[\s\S]*?<\/\1\s*>|<(?:nowiki|pre|source|syntaxhighlight)\b[^>]*\/\s*>/gi, '' );
+		return this.text.replace( new RegExp( literalSource, 'gi' ), '' );
 	};
 
 	// Matches {{DEFAULTSORT:key}} (and the {{DEFAULTSORT|key}} form, plus its aliases)
@@ -270,9 +273,16 @@
 		return match ? match[ 1 ] : '';
 	};
 
+	/**
+	 * Remove every {{DEFAULTSORT}} outside comments and literal tags.
+	 *
+	 * @return {string} Updated wikitext
+	 */
 	AFCH.Text.prototype.removeDefaultSort = function () {
-		const globalRegex = new RegExp( defaultSortRegex.source + '[ \\t]*\\n?', 'gi' );
-		this.text = this.text.replace( globalRegex, '' );
+		// Literal segments are matched first (group 1 is their tag name) so they are
+		// skipped over; the sort key is group 2, which only participates in a real match.
+		const combinedRegex = new RegExp( literalSource + '|' + defaultSortRegex.source + '[ \\t]*\\n?', 'gi' );
+		this.text = this.text.replace( combinedRegex, ( match, tag, sortKey ) => sortKey === undefined ? match : '' );
 		return this.text;
 	};
 
