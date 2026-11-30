@@ -188,6 +188,54 @@ Lead
 `;
 		expect( mopf.insertAtSection( wikicode, needle, section ) ).toStrictEqual( output );
 	} );
+
+	test( 'GIGO: for an infobox that is below the lead, insert maintenance tag above the lead, not above the infobox', () => {
+		const mopf = new MOSOrderPositionFinder();
+		const wikicode =
+`Lead.
+
+{{Infobox Hindu temple|name=Temple}}
+
+== History ==
+Text.`;
+		const needle = '{{Notability|date=November 2026}}';
+		const section = 'maintenanceTags';
+		const output =
+`{{Notability|date=November 2026}}
+
+Lead.
+
+{{Infobox Hindu temple|name=Temple}}
+
+== History ==
+Text.
+`;
+		expect( mopf.insertAtSection( wikicode, needle, section ) ).toStrictEqual( output );
+	} );
+
+	test( 'GIGO: for an infobox that is below the lead, category insertion is unaffected by the GIGO', () => {
+		const mopf = new MOSOrderPositionFinder();
+		const wikicode =
+`Lead.
+
+{{Infobox Hindu temple|name=Temple}}
+
+== History ==
+Text.`;
+		const needle = '[[Category:Test]]';
+		const section = 'categories';
+		const output =
+`Lead.
+
+{{Infobox Hindu temple|name=Temple}}
+
+== History ==
+Text.
+
+[[Category:Test]]
+`;
+		expect( mopf.insertAtSection( wikicode, needle, section ) ).toStrictEqual( output );
+	} );
 } );
 
 describe( 'getAllSectionPositions(wikicode)', () => {
