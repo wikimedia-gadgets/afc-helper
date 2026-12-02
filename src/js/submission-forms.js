@@ -666,7 +666,7 @@
 							// Custom decline rationale
 							reason: function () {
 								$afch.find( '#declineTextarea' )
-									.attr( 'placeholder', 'Enter your decline reason here using wikicode syntax.' );
+									.attr( 'placeholder', 'Enter your decline reason here using wikitext.' );
 							}
 						};
 
