@@ -120,7 +120,12 @@ describe( 'submission actions', () => {
 		$.createSpinner = () => $( '<div>' );
 
 		document.body.innerHTML = '<div id="mw-content-text"></div>';
-		AFCH.consts = { pagename: 'Draft:Example', user: 'Reviewer', baseurl: originalConsts.baseurl };
+		AFCH.consts = {
+			pagename: 'Draft:Example',
+			user: 'Reviewer',
+			baseurl: originalConsts.baseurl,
+			actionTags: { accept: 'AFCH-accept', decline: 'AFCH-decline', comment: 'AFCH-comment' }
+		};
 		AFCH.prefs = { autoOpen: false };
 		AFCH.preferences = { initLink: jest.fn() };
 		AFCH.api = { get: jest.fn() };
