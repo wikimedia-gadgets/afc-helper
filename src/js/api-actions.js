@@ -105,6 +105,16 @@
 			},
 
 			/**
+			 * Get the value of the API "tags" parameter
+			 *
+			 * @param {string} [actionTag] Additional edit tag for the moderator action, from AFCH.consts.actionTags
+			 * @return {string} The AFCH tag, and the action tag if there is one, separated by a pipe
+			 */
+			getTags: function ( actionTag ) {
+				return actionTag ? AFCH.consts.tag + '|' + actionTag : AFCH.consts.tag;
+			},
+
+			/**
 			 * Modifies a page's content
 			 *
 			 * @todo the property name "contents" is quite silly, because people used to the MediaWiki API are gonna write "text"
@@ -119,6 +129,7 @@
 			 *                          followRedirects: {boolean} true to follow redirects, false to ignore redirects
 			 *                          watchlist: {string} 'nochange', 'preferences', 'unwatch', or 'watch'
 			 *                          subscribe: {boolean} when appending a talk page section, whether or not to subscribe to it
+			 *                          actionTag: {string} additional edit tag for the moderator action, from AFCH.consts.actionTags
 			 * @return {jQuery.Deferred} Resolves if saved with all data
 			 */
 			editPage: function ( pagename, options ) {
@@ -147,7 +158,7 @@
 						text: options.contents,
 						summary: options.summary,
 						redirect: options.followRedirects,
-						tags: AFCH.consts.tag
+						tags: AFCH.actions.getTags( options.actionTag )
 					};
 				} else {
 					// Because it is easier to do subscriptions with it, use the discussiontoolsedit API instead of the edit API
@@ -159,7 +170,7 @@
 						wikitext: options.contents.trim(),
 						summary: options.summary,
 						autosubscribe: 'yes',
-						tags: AFCH.consts.tag
+						tags: AFCH.actions.getTags( options.actionTag )
 					};
 				}
 
