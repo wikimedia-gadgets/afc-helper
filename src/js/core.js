@@ -81,8 +81,16 @@
 				// Current user
 				user: mw.user.getName(),
 
-				// Edit tag
+				// Edit tag. AFCH adds it to all edits.
 				tag: 'AFCH',
+
+				// Edit tags for each moderator action. AFCH adds one of them to the main edit of the action.
+				// An administrator must create each tag at Special:Tags before AFCH can apply it.
+				actionTags: {
+					accept: 'AFCH-accept',
+					decline: 'AFCH-decline',
+					comment: 'AFCH-comment'
+				},
 
 				// Require users to be on whitelist to use the script
 				// Testwiki users don't need to be on it

@@ -15,7 +15,7 @@ describe( 'AFCH.SubmissionActions', () => {
 			edits = jest.fn();
 			apiGet = jest.fn( () => $.Deferred().resolve( { query: { backlinks: [ { title: 'Linked article' } ] } } ) );
 			AFCH.api = { get: apiGet };
-			AFCH.consts = { user: 'Reviewer' };
+			AFCH.consts = { user: 'Reviewer', actionTags: { accept: 'AFCH-accept' } };
 			AFCH.Page = function ( title ) {
 				const page = new OriginalPage( title );
 				page.edit = ( options ) => {
@@ -157,6 +157,20 @@ Lead.
 			expect( article ).toBe( expectedWikicode );
 		} );
 
+		it.each( [
+			[ 'the backlink check succeeds', () => $.Deferred().resolve( { query: { backlinks: [] } } ), 'Example' ],
+			[ 'the backlink check fails', () => $.Deferred().reject( 'network error' ), 'Example' ],
+			[ 'the new page is not in mainspace', () => $.Deferred().resolve( { query: { backlinks: [] } } ), 'Wikipedia:Example' ]
+		] )( 'adds the accept edit tag to only the article cleanup edit when %s', ( _, backlinkResponse, title ) => {
+			apiGet.mockImplementation( backlinkResponse );
+			accept( title, [ 'People' ] );
+			const taggedEdits = edits.mock.calls.filter( ( call ) => call[ 1 ].actionTag );
+			expect( taggedEdits ).toHaveLength( 1 );
+			expect( taggedEdits[ 0 ][ 0 ] ).toBe( title );
+			expect( taggedEdits[ 0 ][ 1 ].actionTag ).toBe( 'AFCH-accept' );
+			expect( AFCH.actions.movePage.mock.calls[ 0 ][ 3 ] ).toEqual( { movetalk: true } );
+		} );
+
 		it( 'checks backlinks to the moved title and waits before tagging an orphan', () => {
 			const move = $.Deferred();
 			const backlinks = $.Deferred();
@@ -256,6 +270,74 @@ Lead.
 		expect( page.edit ).toHaveBeenCalledWith( {
 			contents: 'updated wikitext',
 			summary: 'Submitting'
+		} );
+	} );
+
+	describe( 'moderator action edit tags', () => {
+		let originalConsts, originalUserData, page, submission, text, actions;
+
+		beforeEach( () => {
+			originalConsts = AFCH.consts;
+			originalUserData = AFCH.userData;
+			AFCH.consts = {
+				user: 'Reviewer',
+				actionTags: { accept: 'AFCH-accept', decline: 'AFCH-decline', comment: 'AFCH-comment' }
+			};
+			AFCH.userData = { get: jest.fn( () => ( {} ) ), set: jest.fn() };
+			page = { edit: jest.fn(), additionalData: {} };
+			submission = {
+				setStatus: jest.fn(),
+				addNewComment: jest.fn(),
+				makeWikicode: jest.fn( () => 'updated template' ),
+				getSubmitter: jest.fn( () => $.Deferred().resolve( 'Author' ) )
+			};
+			jest.spyOn( AFCH.actions, 'logAfc' ).mockImplementation( () => {} );
+			text = {
+				updateAfcTemplates: jest.fn(),
+				cleanUp: jest.fn(),
+				get: jest.fn( () => 'updated wikitext' )
+			};
+			actions = new AFCH.SubmissionActions( {
+				$afch: $( '<div>' ),
+				page: page,
+				submission: submission,
+				prepareForProcessing: jest.fn()
+			} );
+		} );
+
+		afterEach( () => {
+			jest.restoreAllMocks();
+			AFCH.consts = originalConsts;
+			AFCH.userData = originalUserData;
+		} );
+
+		it.each( [ 'decline', 'reject' ] )( 'adds the decline edit tag when the reviewer chooses %s', ( declineRejectWrapper ) => {
+			actions.handleDecline( {
+				afchText: text,
+				declineRejectWrapper: declineRejectWrapper,
+				declineReason: [ 'v' ],
+				rejectReason: [ 'n' ],
+				declineReasonTexts: [ 'not adequately supported by reliable sources' ],
+				rejectReasonTexts: [ 'not notable' ]
+			} );
+
+			expect( page.edit ).toHaveBeenCalledWith( expect.objectContaining( {
+				contents: 'updated wikitext',
+				actionTag: 'AFCH-decline'
+			} ) );
+		} );
+
+		it( 'adds the comment edit tag to the comment edit', () => {
+			actions.handleComment( {
+				afchText: text,
+				commentText: 'A comment'
+			} );
+
+			expect( page.edit ).toHaveBeenCalledWith( {
+				contents: 'updated wikitext',
+				summary: 'Commenting on submission',
+				actionTag: 'AFCH-comment'
+			} );
 		} );
 	} );
 } );

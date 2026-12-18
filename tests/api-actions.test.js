@@ -109,3 +109,58 @@ describe( 'AFCH.actions.notifyUser()', () => {
 		expect( AFCH.api.postWithEditToken ).toHaveBeenCalledWith( expect.objectContaining( expectedRequest ) );
 	} );
 } );
+
+describe( 'AFCH.actions edit tags', () => {
+	let originalApi, originalPrefs, originalConsts;
+
+	beforeEach( () => {
+		originalApi = AFCH.api;
+		originalPrefs = AFCH.prefs;
+		originalConsts = AFCH.consts;
+		AFCH.api = {
+			postWithEditToken: jest.fn().mockReturnValue( $.Deferred().resolve( {
+				edit: { result: 'Success', newrevid: 123 },
+				move: { to: 'Example' }
+			} ) )
+		};
+		AFCH.prefs = { noWatch: false };
+		AFCH.consts = {
+			mockItUp: false,
+			tag: 'AFCH',
+			nullstatus: { update: jest.fn() }
+		};
+	} );
+
+	afterEach( () => {
+		jest.restoreAllMocks();
+		AFCH.api = originalApi;
+		AFCH.prefs = originalPrefs;
+		AFCH.consts = originalConsts;
+	} );
+
+	it.each( [
+		[ undefined, 'AFCH' ],
+		[ 'AFCH-accept', 'AFCH|AFCH-accept' ]
+	] )( 'getTags( %s ) returns %s', ( actionTag, expectedTags ) => {
+		expect( AFCH.actions.getTags( actionTag ) ).toBe( expectedTags );
+	} );
+
+	it( 'editPage adds the action tag to the edit request', () => {
+		AFCH.actions.editPage( 'Draft:Example', {
+			contents: 'Text',
+			summary: 'Commenting on submission',
+			hide: true,
+			actionTag: 'AFCH-comment'
+		} );
+
+		const request = AFCH.api.postWithEditToken.mock.calls[ 0 ][ 0 ];
+		expect( request.tags ).toBe( 'AFCH|AFCH-comment' );
+		expect( request ).not.toHaveProperty( 'actionTag' );
+	} );
+
+	it( 'movePage uses only the AFCH tag', () => {
+		AFCH.actions.movePage( 'Draft:Example', 'Example', 'Publishing', { movetalk: true }, true );
+
+		expect( AFCH.api.postWithEditToken.mock.calls[ 0 ][ 0 ].tags ).toBe( 'AFCH' );
+	} );
+} );

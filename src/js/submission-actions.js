@@ -128,7 +128,10 @@
 		function saveArticle( page, contents ) {
 			page.edit( {
 				contents: contents,
-				summary: 'Cleaning up accepted [[Wikipedia:Articles for creation|Articles for creation]] submission'
+				summary: 'Cleaning up accepted [[Wikipedia:Articles for creation|Articles for creation]] submission',
+				// Tag only this edit, not the move. A tagged move also tags the log entry and the
+				// null revisions of the article and its talk page.
+				actionTag: AFCH.consts.actionTags.accept
 			} );
 		}
 
@@ -417,7 +420,9 @@
 
 			afchPage.edit( {
 				contents: text.get(),
-				summary: editSummary
+				summary: editSummary,
+				// Rejections also use the decline tag. The edit summary shows the difference.
+				actionTag: AFCH.consts.actionTags.decline
 			} );
 
 			if ( notifyUser ) {
@@ -565,7 +570,8 @@
 
 			afchPage.edit( {
 				contents: text.get(),
-				summary: 'Commenting on submission'
+				summary: 'Commenting on submission',
+				actionTag: AFCH.consts.actionTags.comment
 			} );
 
 			if ( data.notifyUser ) {
