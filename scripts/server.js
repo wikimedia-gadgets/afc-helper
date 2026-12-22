@@ -9,9 +9,7 @@ const fs = require('fs');
 const http = require('http');
 const process = require('process');
 
-const HOGAN_FILE = 'node_modules/hogan.js/build/gh-pages/builds/2.0.0/hogan-2.0.0.js';
 const SCRIPT_FILES = {
-	'hogan.js': HOGAN_FILE,
 	'core-utils.js': 'src/js/core-utils.js',
 	'wikitext-utils.js': 'src/js/wikitext-utils.js',
 	'page.js': 'src/js/page.js',
@@ -30,7 +28,6 @@ const SCRIPT_FILES = {
 };
 const GADGET_SCRIPTS = [
 	'src/afch.js',
-	HOGAN_FILE,
 	'src/js/core.js',
 	'src/js/page.js',
 	'src/js/api-actions.js',
@@ -47,14 +44,14 @@ const GADGET_SCRIPTS = [
 ];
 const DEPENDENCIES = [
 	'mediawiki.api', 'mediawiki.util', 'mediawiki.user', 'mediawiki.Title',
-	'mediawiki.Uri', 'mediawiki.storage', 'jquery.chosen', 'jquery.spinner', 'jquery.ui'
+	'mediawiki.Uri', 'mediawiki.storage', 'mediawiki.template.mustache', 'jquery.chosen', 'jquery.spinner', 'jquery.ui'
 ];
 // A script suffix is the ending part of a requested script filename that matches one of the keys in SCRIPT_FILES.
 // For example, if the requested filename is "afch-core.js", the script suffix would be "core.js".
 const SCRIPT_SUFFIXES = Object.keys(SCRIPT_FILES).sort( ( a, b ) => b.length - a.length );
 
-if(!fs.existsSync(HOGAN_FILE)) {
-	console.log('No file found at ' + HOGAN_FILE + ' - downloading it with "npm install"...');
+if(!fs.existsSync('node_modules/less')) {
+	console.log('LESS is missing - installing dependencies with "npm install"...');
 	child_process.execSync('npm install', { stdio: 'inherit' });
 }
 

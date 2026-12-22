@@ -63,24 +63,25 @@ describe( 'AFCH.userData.set', () => {
 } );
 
 describe( 'AFCH.Views and AFCH.Viewer', () => {
-	const originalHogan = global.Hogan;
-
-	beforeAll( () => {
-		global.Hogan = require( 'hogan.js' );
-	} );
-
-	afterAll( () => {
-		global.Hogan = originalHogan;
-	} );
-
 	it( 'loads and renders named templates with data', () => {
 		const views = new AFCH.Views(
 			'<!-- greeting -->\nHello {{name}}!<!-- /greeting -->' +
 			'<!-- farewell -->\nGoodbye {{name}}.<!-- /farewell -->'
 		);
 
-		expect( views.renderView( 'greeting', { name: 'Alex' } ) ).toBe( 'Hello Alex!' );
-		expect( views.renderView( 'farewell', { name: 'Alex' } ) ).toBe( 'Goodbye Alex.' );
+		expect( views.renderView( 'greeting', { name: 'Alex' } ).text() ).toBe( 'Hello Alex!' );
+		expect( views.renderView( 'farewell', { name: 'Alex' } ).text() ).toBe( 'Goodbye Alex.' );
+	} );
+
+	it( 'escapes text and renders sections as DOM nodes', () => {
+		const views = new AFCH.Views();
+		views.setView( 'list', '<ul>{{#items}}<li>{{.}}</li>{{/items}}{{^items}}<li>Empty</li>{{/items}}</ul>' );
+
+		const $list = views.renderView( 'list', { items: [ '<b>A</b>', 'B & C' ] } );
+		expect( $list.find( 'li' ) ).toHaveLength( 2 );
+		expect( $list.find( 'b' ) ).toHaveLength( 0 );
+		expect( $list.find( 'li' ).first().text() ).toBe( '<b>A</b>' );
+		expect( views.renderView( 'list', { items: [] } ).text() ).toBe( 'Empty' );
 	} );
 
 	it( 'restores the previously loaded view', () => {

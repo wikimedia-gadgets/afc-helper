@@ -11,7 +11,6 @@ const TARGETS = {
     // Mapping of repository paths to unprefixed page names
     'src/afch.js': 'afchelper.js',
     'build/afch.css': 'afchelper.css',
-    'node_modules/hogan.js/build/gh-pages/builds/2.0.0/hogan-2.0.0.js': 'afchelper-hogan.js',
     'src/js/core.js': 'afchelper-core.js',
     'src/js/core-utils.js': 'afchelper-core-utils.js',
     'src/js/wikitext-utils.js': 'afchelper-wikitext-utils.js',
