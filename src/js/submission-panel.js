@@ -67,10 +67,7 @@
 							.html( '&#x25c0; back to options' ) // back arrow
 							.attr( 'title', 'Go back' )
 							.addClass( 'hidden' )
-							.on( 'click', () => {
-								// Reload the review panel
-								spinnerAndRun( setupReviewPanel );
-							} ),
+							.on( 'click', returnToMain ),
 
 						// On the right, a close button
 						$( '<div>' )
@@ -110,12 +107,15 @@
 		setupReviewPanel();
 
 		// If the "Review" link is clicked again, just reload the main view
-		$afchLaunchLink.on( 'click', () => {
-			spinnerAndRun( setupReviewPanel );
-		} );
+		$afchLaunchLink.on( 'click', returnToMain );
 	}
 
-	function setupReviewPanel() {
+	function returnToMain() {
+		const fromPreferences = $afch.find( '.afch-preferences' ).length > 0;
+		spinnerAndRun( () => setupReviewPanel( fromPreferences ) );
+	}
+
+	function setupReviewPanel( focusPreferences = false ) {
 		// Store this to a variable so we can wait for its success
 		const loadViews = $.ajax( {
 			type: 'GET',
@@ -190,10 +190,13 @@
 				}
 			} );
 
-			// Add preferences link
-			AFCH.preferences.initLink( $afch.find( 'span.preferences-wrapper' ), 'preferences' );
-
 			// Set up click handlers
+			$afch.find( '.preferences-link' ).on( 'click', () => {
+				AFCH.preferences.show( $afch, loadView, returnToMain );
+			} );
+			if ( focusPreferences ) {
+				$afch.find( '.preferences-link' ).trigger( 'focus' );
+			}
 			$afch.find( '#afchAccept' ).on( 'click', () => {
 				spinnerAndRun( submissionForms.showAcceptOptions );
 			} );

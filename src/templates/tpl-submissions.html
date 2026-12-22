@@ -4,7 +4,7 @@
 <div class="review-panel initial">
 	<div class="initial-header">
 		<span>AFCH&nbsp;
-		(<!-- Disabled due to issue #71 <span class="feedback-wrapper"></span> | --><span class="preferences-wrapper"></span>)</span>
+		(<!-- Disabled due to issue #71 <span class="feedback-wrapper"></span> | --><button type="button" class="preferences-link link">preferences</button>)</span>
 		Reviewing "{{title}}"
 	</div>
 	<div class="warnings hidden"></div>
@@ -29,6 +29,49 @@
 	</div>
 </div>
 <!-- /main -->
+
+<!-- preferences -->
+<div class="review-panel initial">
+	<div class="initial-header" id="afchPreferencesTitle">AFCH Preferences</div>
+	<div id="afchContent" class="content">
+		<form class="afch-preferences" aria-labelledby="afchPreferencesTitle">
+			<div id="autoOpenWrapper" class="afch-option">
+				<label for="autoOpen" class="afch-label">Automatically open the review panel on AfC submissions</label>
+				<input type="checkbox" id="autoOpen" class="afch-input" {{#autoOpen}}checked{{/autoOpen}} />
+			</div>
+			<div id="launchLinkPositionWrapper" class="afch-option">
+				<label for="launchLinkPosition" class="afch-label">Location of "Review (AFCH)" link</label>
+				<select id="launchLinkPosition" class="afch-input">
+					<option value="p-cactions">Triangle dropdown next to the "Edit" and "History" links</option>
+					<option value="p-tb">"Tools" section on the lefthand side of the page</option>
+				</select>
+			</div>
+			<div id="logCsdWrapper" class="afch-option">
+				<label for="logCsd" class="afch-label">Log speedy deletion nominations</label>
+				<input type="checkbox" id="logCsd" class="afch-input" {{#logCsd}}checked{{/logCsd}} />
+			</div>
+			<div id="logAfcWrapper" class="afch-option">
+				<label for="logAfc" class="afch-label">Log acceptances, declines, and rejects</label>
+				<input type="checkbox" id="logAfc" class="afch-input" {{#logAfc}}checked{{/logAfc}} />
+			</div>
+			<div id="noWatchWrapper" class="afch-option">
+				<label for="noWatch" class="afch-label">Do not add pages to watchlist</label>
+				<input type="checkbox" id="noWatch" class="afch-input" {{#noWatch}}checked{{/noWatch}} />
+			</div>
+			<div id="autoSubscribeWrapper" class="afch-option">
+				<label for="autoSubscribe" class="afch-label"><a href="https://www.mediawiki.org/wiki/Help:DiscussionTools#Topic_subscriptions" target="_blank">Receive a notification</a> when a draft author replies to a user talk message you left them</label>
+				<input type="checkbox" id="autoSubscribe" class="afch-input" {{#autoSubscribe}}checked{{/autoSubscribe}} />
+			</div>
+			<div class="afch-preferences-error" role="alert"></div>
+			<div class="afch-preferences-actions">
+				<button type="button" class="afch-cancel">Cancel</button>
+				<button type="submit" class="afch-save">Save preferences</button>
+			</div>
+			<div class="details centered">User-Agent: {{userAgent}}</div>
+		</form>
+	</div>
+</div>
+<!-- /preferences -->
 
 <!-- warning-deletions-table -->
 <div class="deletion-log">

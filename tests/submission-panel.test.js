@@ -114,7 +114,6 @@ describe( 'submission actions', () => {
 			actionTags: { accept: 'AFCH-accept', decline: 'AFCH-decline', comment: 'AFCH-comment' }
 		};
 		AFCH.prefs = { autoOpen: false };
-		AFCH.preferences = { initLink: jest.fn() };
 		AFCH.api = { get: jest.fn() };
 		editPage = jest.fn();
 		getCategories = jest.fn( () => $.Deferred().resolve( [] ) );
@@ -199,6 +198,84 @@ describe( 'submission actions', () => {
 			url: expect.stringContaining( 'title=MediaWiki:Gadget-afchelper-tpl-submissions.js' ),
 			dataType: 'text'
 		} ) );
+	} );
+
+	describe( 'preferences view', () => {
+		beforeEach( async () => {
+			AFCH.userData.get.mockReturnValueOnce( { launchLinkPosition: 'p-tb' } );
+			AFCH.preferences = new AFCH.Preferences();
+			AFCH.prefs = AFCH.preferences.prefStore;
+			jest.spyOn( mw, 'notify' ).mockImplementation( () => {} );
+			await waitFor( () => $( '#afch-launch' ).length );
+			$( '#afch-launch' ).trigger( 'click' );
+			await waitFor( () => $( '.preferences-link' ).length );
+			$( '.preferences-link' ).trigger( 'click' );
+		} );
+
+		it( 'uses the loaded panel template and shows saved preferences', () => {
+			expect( $.ajax ).toHaveBeenCalledTimes( 1 );
+			expect( $( '.panel-wrapper .afch-preferences' ) ).toHaveLength( 1 );
+			expect( $( '#afchDecline' ) ).toHaveLength( 0 );
+			expect( $( '.back-link' ).hasClass( 'hidden' ) ).toBe( false );
+			expect( $( '#launchLinkPosition' ).val() ).toBe( 'p-tb' );
+			expect( $( '#logAfc' ).prop( 'checked' ) ).toBe( true );
+		} );
+
+		it.each( [ '.back-link', '.afch-cancel' ] )( 'discards edits via %s', async ( selector ) => {
+			$( '#logAfc' ).trigger( 'click' );
+			$( selector ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			expect( AFCH.userData.set ).not.toHaveBeenCalled();
+			expect( document.activeElement ).toBe( $( '.preferences-link' )[ 0 ] );
+			$( '.preferences-link' ).trigger( 'click' );
+			expect( $( '#logAfc' ).prop( 'checked' ) ).toBe( true );
+		} );
+
+		it( 'saves once and returns to the main view with updated preferences', async () => {
+			const save = $.Deferred();
+			AFCH.userData.set.mockReturnValue( save );
+			$( '#logAfc' ).trigger( 'click' );
+			$( '#launchLinkPosition' ).val( 'p-cactions' );
+			$( '.afch-save' ).trigger( 'click' );
+			expect( $( '.afch-save' ).prop( 'disabled' ) ).toBe( true );
+			$( '.afch-preferences' ).trigger( 'submit' );
+			expect( AFCH.userData.set ).toHaveBeenCalledTimes( 1 );
+			expect( AFCH.userData.set ).toHaveBeenCalledWith( 'preferences', expect.objectContaining( {
+				logAfc: false, launchLinkPosition: 'p-cactions'
+			} ) );
+			expect( AFCH.prefs.logAfc ).toBe( true );
+			save.resolve();
+			await waitFor( () => $( '#afchDecline' ).length );
+			expect( mw.notify ).toHaveBeenCalledTimes( 1 );
+			$( '.preferences-link' ).trigger( 'click' );
+			expect( $( '#logAfc' ).prop( 'checked' ) ).toBe( false );
+			expect( $( '#launchLinkPosition' ).val() ).toBe( 'p-cactions' );
+		} );
+
+		it( 'keeps edits for retry after a failed save', async () => {
+			AFCH.userData.set.mockReturnValueOnce( $.Deferred().reject() );
+			$( '#autoOpen' ).trigger( 'click' );
+			$( '.afch-save' ).trigger( 'click' );
+			expect( AFCH.prefs.autoOpen ).toBe( false );
+			expect( $( '.afch-preferences-error' ).text() ).toContain( 'Could not save' );
+			expect( $( '#autoOpen' ).prop( 'checked' ) ).toBe( true );
+			expect( $( '.afch-save' ).prop( 'disabled' ) ).toBe( false );
+			$( '.afch-save' ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			expect( AFCH.prefs.autoOpen ).toBe( true );
+		} );
+
+		it( 'does not interrupt a different view when a pending save completes', async () => {
+			const save = $.Deferred();
+			AFCH.userData.set.mockReturnValue( save );
+			$( '.afch-save' ).trigger( 'click' );
+			$( '.back-link' ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			$( '#afchDecline' ).trigger( 'click' );
+			await waitFor( () => $( '#declineReason' ).length );
+			save.resolve();
+			expect( $( '#declineReason' ) ).toHaveLength( 1 );
+		} );
 	} );
 
 	describe( 'accept workflow', () => {

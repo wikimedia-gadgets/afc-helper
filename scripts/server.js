@@ -24,7 +24,6 @@ const SCRIPT_FILES = {
 	'submission-forms.js': 'src/js/submission-forms.js',
 	'preferences.js': 'src/js/preferences.js',
 	'submission-panel.js': 'src/js/submission-panel.js',
-	'tpl-preferences.js': 'src/templates/tpl-preferences.html',
 	'tpl-submissions.js': 'src/templates/tpl-submissions.html',
 	'core.js': 'src/js/core.js'
 };
@@ -47,7 +46,7 @@ const GADGET_SCRIPTS = [
 ];
 const DEPENDENCIES = [
 	'mediawiki.api', 'mediawiki.util', 'mediawiki.user', 'mediawiki.Title',
-	'mediawiki.Uri', 'mediawiki.storage', 'jquery.chosen', 'jquery.spinner', 'jquery.ui'
+	'mediawiki.Uri', 'mediawiki.storage', 'jquery.chosen', 'jquery.spinner'
 ];
 // A script suffix is the ending part of a requested script filename that matches one of the keys in SCRIPT_FILES.
 // For example, if the requested filename is "afch-core.js", the script suffix would be "core.js".

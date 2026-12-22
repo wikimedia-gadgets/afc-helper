@@ -143,27 +143,88 @@ div.gradient-button, .gradient-button {
 	}
 }
 
+.afch .preferences-link {
+	border: 0;
+	padding: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+}
+
+#afchPreferencesTitle {
+	line-height: 1.2;
+	padding-top: 12px;
+}
+
 .afch-preferences {
+	max-width: 40em;
+	margin: 0 auto;
+
 	label.afch-label {
 		font-size: 1em;
 		padding: 0;
 	}
 
-	div + div {
-		border-top: 1px dashed gray;
-		padding: 8px 0;
+	.afch-option {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 6px 12px;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--border-color-subtle, #c8ccd1);
+	}
+
+	input[type="checkbox"] {
+		width: 16px;
+		height: 16px;
+		margin: 0;
+	}
+
+	select {
+		grid-column: 1 / -1;
+		max-width: 100%;
+		padding: 4px;
+		text-overflow: ellipsis;
 	}
 
 	.details {
-		padding-bottom: 10px;
+		color: var(--color-subtle, inherit);
+		font-size: 0.8em;
+		overflow-wrap: break-word;
+	}
+}
+
+.afch-preferences-error {
+	color: var(--color-error, #b32424);
+}
+
+.afch-preferences-actions {
+	margin: 16px 0;
+	text-align: center;
+
+	button {
+		background: var(--background-color-interactive-subtle, #f8f9fa);
+		color: inherit;
+		font: inherit;
+		font-weight: bold;
+		border: 1px solid var(--border-color-base, #a2a9b1);
+		border-radius: 2px;
+		padding: 6px 12px;
+		cursor: pointer;
+
+		&:disabled {
+			opacity: .55;
+			cursor: default;
+		}
 	}
 
-	> div {
-		margin: 5px;
+	.afch-save {
+		color: white;
+		background: #36c;
+		border-color: #36c;
+	}
 
-		> label,
-		> [input="checkbox"] {
-			display: inline;
-		}
+	.afch-save:hover:not(:disabled) {
+		background: #3056a9;
 	}
 }

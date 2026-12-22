@@ -25,7 +25,6 @@ const TARGETS = {
     'src/js/submission-actions.js': 'afchelper-submission-actions.js',
     'src/js/submission-forms.js': 'afchelper-submission-forms.js',
     'src/js/submission-panel.js': 'afchelper-submission-panel.js',
-    'src/templates/tpl-preferences.html': 'afchelper-tpl-preferences.js',
     'src/templates/tpl-submissions.html': 'afchelper-tpl-submissions.js',
 };
 
