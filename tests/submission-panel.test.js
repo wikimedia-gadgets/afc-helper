@@ -2,8 +2,6 @@
  * Tests for src/js/submission-panel.js
  */
 
-/* eslint-env jest, node */
-
 const fs = require( 'fs' );
 const path = require( 'path' );
 

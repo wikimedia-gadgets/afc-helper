@@ -2,8 +2,6 @@
  * Tests for src/js/submission-warnings.js
  */
 
-/* eslint-env jest */
-
 describe( 'AFCH.getSubmissionWarnings', () => {
 	let originalApi, originalConsts, submission, blockData;
 

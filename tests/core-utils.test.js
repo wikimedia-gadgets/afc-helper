@@ -2,8 +2,6 @@
  * Tests for src/js/core-utils.js
  */
 
-/* eslint-env jest */
-
 describe( 'AFCH.getAndDelete', () => {
 	it( 'returns the property value and removes the property', () => {
 		const object = { value: 'stored' };

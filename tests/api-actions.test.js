@@ -2,8 +2,6 @@
  * Tests for src/js/api-actions.js
  */
 
-/* eslint-env jest */
-
 describe( 'AFCH.actions.addLogHeaderIfNeeded()', () => {
 	const monthNames = [
 		'January', 'February', 'March', 'April', 'May', 'June',

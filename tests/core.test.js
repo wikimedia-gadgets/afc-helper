@@ -2,8 +2,6 @@
  * Tests for src/js/core.js
  */
 
-/* eslint-env jest */
-
 describe( 'AFCH.msg', () => {
 	it( 'returns a placeholder for missing messages and substitutes every match', () => {
 		AFCH.msg.store.coreTestGreeting = 'Hello $name, welcome $name!';

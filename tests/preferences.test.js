@@ -2,8 +2,6 @@
  * Tests for src/js/preferences.js
  */
 
-/* eslint-env jest */
-
 describe( 'AFCH.Preferences', () => {
 	it( 'enables AfC logging by default but respects a saved preference', () => {
 		const get = jest.spyOn( AFCH.userData, 'get' );

@@ -2,7 +2,6 @@
  * Tests for src/js/submission.js
  */
 
-/* eslint-env jest, node */
 /* eslint-disable quotes */
 
 describe( 'AFCH.Submission.loadDataFromTemplates()', () => {

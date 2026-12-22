@@ -16,13 +16,6 @@
 		"mw": "writable",
 		"OO": "readonly"
 	},
-	"overrides": [
-		{
-			"files": [
-				"tests/*"
-			]
-		}
-	],
 	"rules": {
 		// default rules we don't like
 		"camelcase": "off",
