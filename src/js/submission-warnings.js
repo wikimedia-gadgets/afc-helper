@@ -152,7 +152,7 @@
 						} );
 					} );
 
-					$( afchViews.renderView( 'warning-deletions-table', { deletions: deletions } ) )
+					afchViews.renderView( 'warning-deletions-table', { deletions: deletions } )
 						.addClass( 'deletion-log' )
 						.appendTo( $warningDiv );
 

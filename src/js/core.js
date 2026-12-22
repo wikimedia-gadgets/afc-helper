@@ -412,12 +412,7 @@
 		},
 
 		/**
-		 * Represents a series of "views", aka templateable thingamajigs.
-		 * When creating a set of views, they are loaded from a given piece of
-		 * text. Uses <hogan.js>.
-		 *
-		 * Views on the cheap! Just use one mega template and divide it up into
-		 * lots of baby templates :)
+		 * Loads named Mustache templates from a single source file.
 		 *
 		 * @param {string} [src] text to parse for template contents initially
 		 */
@@ -425,14 +420,11 @@
 			this.views = {};
 
 			this.setView = function ( name, content ) {
-				this.views[ name ] = content;
+				this.views[ name ] = mw.template.compile( content, 'mustache' );
 			};
 
 			this.renderView = function ( name, data ) {
-				const view = this.views[ name ],
-					template = Hogan.compile( view );
-
-				return template.render( data );
+				return this.views[ name ].render( data );
 			};
 
 			this.loadFromSrc = function ( src ) {
@@ -466,12 +458,12 @@
 			this.$previousState = false;
 
 			this.loadView = function ( view, data ) {
-				const code = this.views.renderView( view, data );
+				const $view = this.views.renderView( view, data );
 
 				// Update the view cache
 				this.$previousState = this.$element.clone( true );
 
-				this.$element.html( code );
+				this.$element.empty().append( $view );
 			};
 
 			this.loadPrevious = function () {

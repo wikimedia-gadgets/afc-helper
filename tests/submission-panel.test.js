@@ -85,14 +85,13 @@ describe( 'gadget startup', () => {
 } );
 
 describe( 'submission actions', () => {
-	let originalSubmission, OriginalPage, originalFlag, originalHogan, originalChosen, originalSpinner,
+	let originalSubmission, OriginalPage, originalFlag, originalChosen, originalSpinner,
 		originalConsts, originalPrefs, originalPreferences, originalApi, editPage, getCategories;
 
 	beforeEach( () => {
 		originalSubmission = AFCH.Submission;
 		OriginalPage = AFCH.Page;
 		originalFlag = inUnitTestEnvironment;
-		originalHogan = global.Hogan;
 		originalChosen = $.fn.chosen;
 		originalSpinner = $.createSpinner;
 		originalConsts = AFCH.consts;
@@ -100,7 +99,6 @@ describe( 'submission actions', () => {
 		originalPreferences = AFCH.preferences;
 		originalApi = AFCH.api;
 		inUnitTestEnvironment = undefined;
-		global.Hogan = require( 'hogan.js' );
 		$.fn.chosen = function () {
 			return this;
 		};
@@ -186,7 +184,6 @@ describe( 'submission actions', () => {
 		AFCH.preferences = originalPreferences;
 		AFCH.api = originalApi;
 		inUnitTestEnvironment = originalFlag;
-		global.Hogan = originalHogan;
 		$.fn.chosen = originalChosen;
 		$.createSpinner = originalSpinner;
 	} );
