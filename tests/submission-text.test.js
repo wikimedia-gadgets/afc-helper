@@ -2,7 +2,6 @@
  * Tests for src/js/submission-text.js
  */
 
-/* eslint-env jest, node */
 /* eslint-disable quotes */
 
 describe( 'AFCH.Text.updateAfcTemplates', () => {

@@ -2,7 +2,6 @@
  * Tests for src/js/wikitext-utils.js
  */
 
-/* eslint-env jest */
 /* eslint-disable indent, quotes */
 
 describe( 'AFCH.addSignature', () => {

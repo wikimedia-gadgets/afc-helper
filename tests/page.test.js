@@ -2,8 +2,6 @@
  * Tests for src/js/page.js
  */
 
-/* eslint-env jest, node */
-
 const { parseTemplates } = require( 'mwn/build/wikitext' );
 
 function parseTreeForTest( wikitext ) {

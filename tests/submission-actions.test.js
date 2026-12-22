@@ -2,8 +2,6 @@
  * Tests for src/js/submission-actions.js
  */
 
-/* eslint-env jest */
-
 describe( 'AFCH.SubmissionActions', () => {
 	describe( 'acceptance categorization', () => {
 		let OriginalPage, originalApi, originalConsts, edits, apiGet;

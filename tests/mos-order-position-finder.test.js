@@ -2,8 +2,6 @@
  * Tests for src/js/mos-order-position-finder.js
  */
 
-/* eslint-env jest */
-
 const MOSOrderPositionFinder = AFCH.MOSOrderPositionFinder;
 
 describe( 'hasSection(wikicode, section)', () => {

@@ -2,8 +2,6 @@
  * Tests for src/js/submission-forms.js
  */
 
-/* eslint-env jest */
-
 describe( 'AFCH.SubmissionForms', () => {
 	it.each( [ true, false ] )( 'preserves the Teahouse invitation state when notification initially is %s', ( initiallyNotify ) => {
 		const originalChosen = $.fn.chosen;
