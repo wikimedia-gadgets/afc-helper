@@ -687,12 +687,7 @@
 
 					// If the user wants a preview, show it
 					if ( $( '#previewTrigger' ).text() == '(hide preview)' ) {
-						$( '#previewContainer' )
-							.empty()
-							.append( $.createSpinner( {
-								size: 'large',
-								type: 'block'
-							} ).css( 'padding', '20px' ) );
+						$( '#previewContainer' ).empty().append( AFCH.createSpinner() );
 						AFCH.getReason( reason ).done( ( html ) => {
 							$( '#previewContainer' ).html( html );
 						} );
@@ -728,12 +723,7 @@
 				$afch.find( '#previewTrigger' ).on( 'click', function () {
 					const reason = $afch.find( '#declineReason' ).val();
 					if ( this.textContent == '(preview)' && reason ) {
-						$( '#previewContainer' )
-							.empty()
-							.append( $.createSpinner( {
-								size: 'large',
-								type: 'block'
-							} ).css( 'padding', '20px' ) );
+						$( '#previewContainer' ).empty().append( AFCH.createSpinner() );
 						const reasonDeferreds = reason.map( AFCH.getReason );
 						$.when.apply( $, reasonDeferreds ).then( function () {
 							$( '#previewContainer' )

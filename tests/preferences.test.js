@@ -19,9 +19,7 @@ describe( 'AFCH.Preferences', () => {
 	} );
 
 	it( 'requests the preferences template at its deployed page name', () => {
-		const originalSpinner = $.createSpinner,
-			originalDialog = $.fn.dialog;
-		$.createSpinner = () => $( '<div>' );
+		const originalDialog = $.fn.dialog;
 		$.fn.dialog = function () {
 			return this;
 		};
@@ -29,14 +27,15 @@ describe( 'AFCH.Preferences', () => {
 		const ajax = jest.spyOn( $, 'ajax' ).mockReturnValue( $.Deferred() );
 
 		try {
-			new AFCH.Preferences().initDialog();
+			const prefs = new AFCH.Preferences();
+			prefs.initDialog();
+			expect( prefs.$dialog.find( '[role="progressbar"]' ).attr( 'aria-label' ) ).toBe( 'Loading' );
 			expect( ajax ).toHaveBeenCalledWith( expect.objectContaining( {
 				url: expect.stringContaining( 'title=MediaWiki:Gadget-afchelper-tpl-preferences.js' ),
 				dataType: 'text'
 			} ) );
 		} finally {
 			jest.restoreAllMocks();
-			$.createSpinner = originalSpinner;
 			$.fn.dialog = originalDialog;
 		}
 	} );

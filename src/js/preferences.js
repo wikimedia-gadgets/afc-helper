@@ -43,10 +43,7 @@
 			 * Initializes the preferences modification dialog
 			 */
 			this.initDialog = function () {
-				const $spinner = $.createSpinner( {
-					size: 'large',
-					type: 'block'
-				} ).css( 'padding', '20px' );
+				const $spinner = AFCH.createSpinner();
 
 				if ( !this.$dialog ) {
 					// Initialize the $dialog div
