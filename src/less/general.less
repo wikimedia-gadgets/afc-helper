@@ -143,27 +143,130 @@ div.gradient-button, .gradient-button {
 	}
 }
 
+.afch .preferences-link {
+	border: 0;
+	padding: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+}
+
+.afch-preferences-dialog {
+	position: fixed;
+	inset: 0;
+	margin: auto;
+	z-index: 1000;
+	box-sizing: border-box;
+	width: 500px;
+	height: fit-content;
+	max-width: calc(100% - 2rem);
+	max-height: calc(100% - 2rem);
+	padding: 0;
+	overflow: auto;
+	background: var(--background-color-base, white);
+	color: var(--color-base, #202122);
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 4px;
+	box-shadow: 0 4px 24px rgba(0, 0, 0, .25);
+
+	&:not([open]) {
+		display: none;
+	}
+
+	&::backdrop {
+		background: rgba(0, 0, 0, .45);
+	}
+
+	header, footer {
+		display: flex;
+		align-items: center;
+		padding: 10px 16px;
+	}
+
+	header {
+		justify-content: space-between;
+		font-size: 1.125rem;
+		border-bottom: 1px solid var(--border-color-subtle, #c8ccd1);
+	}
+
+	footer {
+		justify-content: flex-end;
+		flex-wrap: wrap;
+		gap: 8px;
+		border-top: 1px solid var(--border-color-subtle, #c8ccd1);
+	}
+
+	.afch-preferences-content {
+		padding: 12px 16px;
+		overflow-wrap: anywhere;
+	}
+
+	button {
+		background: var(--background-color-interactive-subtle, #f8f9fa);
+		color: inherit;
+		font: inherit;
+		font-weight: bold;
+		border: 1px solid var(--border-color-base, #a2a9b1);
+		border-radius: 2px;
+		padding: 6px 12px;
+		cursor: pointer;
+
+		&:disabled {
+			opacity: .55;
+			cursor: default;
+		}
+	}
+
+	.afch-close {
+		font-size: 1.5rem;
+		line-height: 1;
+		border: 0;
+		background: transparent;
+		padding: 4px 8px;
+	}
+
+	.afch-save {
+		color: white;
+		background: #36c;
+		border-color: #36c;
+	}
+
+	.afch-save:hover:not(:disabled) {
+		background: #3056a9;
+	}
+}
+
 .afch-preferences {
 	label.afch-label {
 		font-size: 1em;
 		padding: 0;
 	}
 
-	div + div {
-		border-top: 1px dashed gray;
-		padding: 8px 0;
+	> div + div {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 6px 12px;
+		border-top: 1px solid var(--border-color-subtle, #c8ccd1);
+		padding: 10px 0;
 	}
 
 	.details {
 		padding-bottom: 10px;
+		color: var(--color-subtle, inherit);
+		font-size: 0.92em;
 	}
 
-	> div {
-		margin: 5px;
+	input[type="checkbox"] {
+		width: 16px;
+		height: 16px;
+		margin: 0;
+	}
 
-		> label,
-		> [input="checkbox"] {
-			display: inline;
-		}
+	select {
+		grid-column: 1 / -1;
+		max-width: 100%;
+		padding: 4px;
+		text-overflow: ellipsis;
 	}
 }

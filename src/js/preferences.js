@@ -5,8 +5,7 @@
 		 * AFCH.Preferences is a mechanism for accessing and altering user
 		 * preferences in regards to the script.
 		 *
-		 * Preferences are edited by the user via a jquery.ui.dialog and are
-		 * saved and persist for the user using AFCH.userData.
+		 * Preferences are edited in a native dialog and persisted using AFCH.userData.
 		 *
 		 * Typical usage:
 		 *  AFCH.preferences = new AFCH.Preferences();
@@ -15,7 +14,7 @@
 		 * @type {Object}
 		 */
 		Preferences: function () {
-			const prefs = this;
+			let dialog, content, saveButton, busy = false;
 
 			/**
 			 * Default values for user preferences; details for each preference can be
@@ -40,121 +39,136 @@
 			this.prefStore = $.extend( {}, this.prefDefaults, AFCH.userData.get( 'preferences', {} ) );
 
 			/**
-			 * Initializes the preferences modification dialog
+			 * Create the dialog once. Keep the controls outside the view so the user
+			 * can still close it while the preferences template is loading.
 			 */
-			this.initDialog = function () {
-				const $spinner = $.createSpinner( {
-					size: 'large',
-					type: 'block'
-				} ).css( 'padding', '20px' );
+			const createDialog = () => {
+				dialog = document.createElement( 'dialog' );
+				dialog.className = 'afch-preferences-dialog';
+				dialog.setAttribute( 'aria-labelledby', 'afch-preferences-title' );
+				dialog.innerHTML = `
+					<header>
+						<strong id="afch-preferences-title">AFCH Preferences</strong>
+						<button type="button" class="afch-close" aria-label="Close">×</button>
+					</header>
+					<div class="afch-preferences-content"></div>
+					<footer>
+						<button type="button" class="afch-cancel">Cancel</button>
+						<button type="button" class="afch-save" disabled>Save preferences</button>
+					</footer>`;
 
-				if ( !this.$dialog ) {
-					// Initialize the $dialog div
-					this.$dialog = $( '<div>' );
-				}
+				content = dialog.querySelector( '.afch-preferences-content' );
+				saveButton = dialog.querySelector( '.afch-save' );
+				dialog.querySelector( '.afch-close' ).addEventListener( 'click', closeDialog );
+				dialog.querySelector( '.afch-cancel' ).addEventListener( 'click', closeDialog );
+				saveButton.addEventListener( 'click', () => this.save() );
 
-				// Until we finish lazy-loading the prefs interface,
-				// show a spinner in its place.
-				this.$dialog.empty().append( $spinner );
-
-				this.$dialog.dialog( {
-					width: 500,
-					autoOpen: false,
-					title: 'AFCH Preferences',
-					modal: true,
-					buttons: [
-						{
-							text: 'Cancel',
-							click: function () {
-								prefs.$dialog.dialog( 'close' );
-							}
-						},
-						{
-							text: 'Save preferences',
-							click: function () {
-								prefs.save();
-								prefs.$dialog.empty().append( $spinner );
-							}
-						}
-					]
-				} );
-
-				// If we've already fetched the template, render immediately
-				if ( this.views ) {
-					this.renderMain();
-				} else {
-					// Otherwise, load the template file and *then* render
-					$.ajax( {
-						type: 'GET',
-						url: AFCH.consts.baseurl + '-tpl-preferences.js',
-						dataType: 'text'
-					} ).done( ( data ) => {
-						prefs.views = new AFCH.Views( data );
-						prefs.renderMain();
-					} );
-				}
+				document.body.appendChild( dialog );
+				AFCH.addDestroyFunction( () => dialog.remove() );
 			};
 
+			function closeDialog() {
+				if ( dialog.close ) {
+					dialog.close();
+				} else {
+					dialog.removeAttribute( 'open' );
+				}
+			}
+
+			function showSpinner() {
+				busy = true;
+				saveButton.disabled = true;
+				content.textContent = '';
+				content.appendChild( $.createSpinner( { size: 'large', type: 'block' } )[ 0 ] );
+			}
+
 			/**
-			 * Renders the main preferences menu in the $dialog
+			 * Open the dialog and load the preferences template on first use.
 			 */
-			this.renderMain = function () {
-				if ( !( this.views && this.$dialog ) ) {
+			this.initDialog = function () {
+				if ( !dialog ) {
+					createDialog();
+				}
+				if ( dialog.hasAttribute( 'open' ) ) {
 					return;
 				}
 
-				// Empty the dialog and render the preferences view. Provides the values of all
-				// the preferences as variables, as well as an additional few used in other locations.
-				this.$dialog.empty().append(
-					this.views.renderView( 'preferences', $.extend( {}, this.prefStore, {
-						userAgent: window.navigator.userAgent
-					} ) )
-				);
+				if ( dialog.showModal ) {
+					dialog.showModal();
+				} else {
+					// Older browsers can still display a non-modal preferences panel.
+					dialog.setAttribute( 'open', '' );
+					dialog.querySelector( '.afch-close' ).focus();
+				}
 
-				// Manually handle selecting the desired value in <select> menus
-				this.$dialog.find( 'select' ).each( function () {
-					const $select = $( this ),
-						id = $select.attr( 'id' ),
-						value = prefs.prefStore[ id ];
-					$select.find( 'option[value="' + value + '"]' ).prop( 'selected', true );
+				if ( busy ) {
+					return;
+				}
+				if ( this.views ) {
+					this.renderMain();
+					return;
+				}
+
+				showSpinner();
+				$.ajax( {
+					type: 'GET',
+					url: AFCH.consts.baseurl + '-tpl-preferences.js',
+					dataType: 'text'
+				} ).done( ( data ) => {
+					this.views = new AFCH.Views( data );
+					this.renderMain();
+				} ).fail( () => {
+					content.textContent = 'Could not load preferences. Close and reopen to try again.';
+				} ).always( () => {
+					busy = false;
 				} );
 			};
 
 			/**
-			 * Updates prefs based on data in the dialog which
-			 * is created in AFCH.preferences.init().
+			 * Re-render on each open so Cancel and Escape discard unsaved changes.
+			 *
+			 * @param {Object} [values] Keep the user's edits when a save fails.
 			 */
+			this.renderMain = function ( values = this.prefStore ) {
+				const $view = this.views.renderView( 'preferences', Object.assign( {}, values, {
+					userAgent: window.navigator.userAgent
+				} ) );
+				content.textContent = '';
+				content.append( ...$view );
+				for ( const select of content.querySelectorAll( 'select' ) ) {
+					select.value = values[ select.id ];
+				}
+				saveButton.disabled = false;
+			};
+
 			this.save = function () {
-				// First, hide the buttons so the user won't start multiple actions
-				this.$dialog.dialog( { buttons: [] } );
-
-				// Now update the prefStore
-				$.extend( this.prefStore, AFCH.getFormValues( this.$dialog.find( '.afch-input' ) ) );
-
-				// Set the new userData value
-				AFCH.userData.set( 'preferences', this.prefStore ).done( () => {
-					// When we're done, close the dialog and notify the user
-					prefs.$dialog.dialog( 'close' );
+				const values = Object.assign( {}, this.prefStore, AFCH.getFormValues( $( content ).find( '.afch-input' ) ) );
+				showSpinner();
+				AFCH.userData.set( 'preferences', values ).done( () => {
+					Object.assign( this.prefStore, values );
+					closeDialog();
 					mw.notify( 'AFCH: Preferences saved successfully! They will take effect when the current page is ' +
 						'reloaded or when you browse to another page.' );
+				} ).fail( () => {
+					this.renderMain( values );
+					content.prepend( 'Could not save preferences. Please try again.' );
+				} ).always( () => {
+					busy = false;
 				} );
 			};
 
 			/**
-			 * Adds a link to launch the preferences modification dialog
-			 *
-			 * @param {jQuery} $element element to append the link to
-			 * @param {string} linkText text to display in the link
+			 * @param {jQuery} $element Container for the preferences button
+			 * @param {string} [linkText] Text to display on the button
 			 */
 			this.initLink = function ( $element, linkText ) {
-				$( '<span>' )
-					.text( linkText || 'Update preferences' )
-					.addClass( 'preferences-link link' )
-					.appendTo( $element )
-					.on( 'click', () => {
-						prefs.initDialog();
-						prefs.$dialog.dialog( 'open' );
-					} );
+				const button = document.createElement( 'button' );
+				button.type = 'button';
+				button.textContent = linkText || 'Update preferences';
+				button.className = 'preferences-link link';
+				button.setAttribute( 'aria-haspopup', 'dialog' );
+				button.addEventListener( 'click', () => this.initDialog() );
+				$element.append( button );
 			};
 		}
 	} );
