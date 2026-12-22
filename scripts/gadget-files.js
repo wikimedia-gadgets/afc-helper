@@ -18,6 +18,7 @@ const SCRIPTS = [
 	{ file: 'src/js/submission-text.js', page: 'afchelper-submission-text.js' },
 	{ file: 'src/js/submission-warnings.js', page: 'afchelper-submission-warnings.js' },
 	{ file: 'src/js/submission-actions.js', page: 'afchelper-submission-actions.js' },
+	{ file: 'src/js/multi-select.js', page: 'afchelper-multi-select.js' },
 	{ file: 'src/js/submission-forms.js', page: 'afchelper-submission-forms.js' },
 	{ file: 'src/js/submission-panel.js', page: 'afchelper-submission-panel.js' }
 ];

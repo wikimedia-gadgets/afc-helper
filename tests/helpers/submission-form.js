@@ -4,7 +4,7 @@ const fs = require( 'fs' );
 const path = require( 'path' );
 
 /**
- * Renders a review form from the real template, with the API, Chosen and debouncing mocked.
+ * Renders a review form from the real template, with the API and debouncing mocked.
  *
  * @param {Object} [options]
  * @param {Object} [options.page] overrides for the submission page
@@ -15,15 +15,12 @@ const path = require( 'path' );
  * @return {Object} $panel, forms, and a restore function to call after the test
  */
 module.exports = function createSubmissionForm( options = {} ) {
-	const original = { api: AFCH.api, Page: AFCH.Page, consts: AFCH.consts, chosen: $.fn.chosen, debounce: mw.util.debounce };
+	const original = { api: AFCH.api, Page: AFCH.Page, consts: AFCH.consts, debounce: mw.util.debounce };
 	const template = fs.readFileSync( path.join( __dirname, '../../src/templates/tpl-submissions.html' ), 'utf8' );
 	const views = new AFCH.Views( template );
 	// Forms look up some elements by ID in the whole document, so remove anything left over from other tests
 	const $panel = $( '<div>' ).appendTo( $( document.body ).empty() );
 
-	$.fn.chosen = function () {
-		return this;
-	};
 	mw.util.debounce = ( delay, callback ) => callback;
 	AFCH.consts = $.extend( {}, original.consts, { user: 'Reviewer', pagename: 'Draft:Example' } );
 	AFCH.api = {
@@ -67,7 +64,6 @@ module.exports = function createSubmissionForm( options = {} ) {
 			AFCH.api = original.api;
 			AFCH.Page = original.Page;
 			AFCH.consts = original.consts;
-			$.fn.chosen = original.chosen;
 			mw.util.debounce = original.debounce;
 		}
 	};

@@ -6,10 +6,6 @@
 
 describe( 'AFCH.SubmissionForms', () => {
 	it.each( [ true, false ] )( 'preserves the Teahouse invitation state when notification initially is %s', ( initiallyNotify ) => {
-		const originalChosen = $.fn.chosen;
-		$.fn.chosen = function () {
-			return this;
-		};
 		jest.spyOn( AFCH.userData, 'get' ).mockReturnValue( false );
 		const $notify = $( '<input>' ).attr( { type: 'checkbox', id: 'declineNotifyUser' } ).prop( 'checked', initiallyNotify );
 		const $invite = $( '<input>' ).attr( { type: 'checkbox', id: 'inviteToTeahouse' } ).prop( 'checked', true );
@@ -41,7 +37,6 @@ describe( 'AFCH.SubmissionForms', () => {
 			expect( $invite.prop( 'checked' ) ).toBe( false );
 		} finally {
 			$panel.remove();
-			$.fn.chosen = originalChosen;
 			jest.restoreAllMocks();
 		}
 	} );
@@ -130,14 +125,13 @@ describe( 'AFCH.SubmissionForms', () => {
 	} );
 
 	describe( 'accept options', () => {
-		let originalPage, originalApi, originalChosen, $panel, forms, loadView, wikiProjectSuffix, pageText;
+		let originalPage, originalApi, $panel, forms, loadView, pageText, handleAccept;
 
 		beforeEach( () => {
 			originalPage = AFCH.Page;
 			originalApi = AFCH.api;
-			originalChosen = $.fn.chosen;
-			wikiProjectSuffix = '_chosen';
 			pageText = 'Lead.';
+			handleAccept = jest.fn();
 			$panel = $( '<div>' ).appendTo( document.body );
 			AFCH.Page = function () {
 				this.getTemplates = () => $.Deferred().resolve( [
@@ -151,31 +145,6 @@ describe( 'AFCH.SubmissionForms', () => {
 				{ displayName: 'Zebra', templateName: 'WikiProject Zebra' },
 				{ displayName: 'banana', templateName: 'WikiProject banana' }
 			] );
-			$.fn.chosen = function () {
-				return this.each( function () {
-					const $select = $( this );
-					if ( !$select.is( '#newWikiProjects, #newCategories' ) ) {
-						return;
-					}
-					const suffix = this.id === 'newWikiProjects' ? wikiProjectSuffix : '_chosen';
-					const $chosen = $( '<div>' ).attr( 'id', this.id + suffix )
-						.append(
-							$( '<input>' ),
-							$( '<ul>' ).addClass( 'selected' ),
-							$( '<ul>' ).append( $( '<li>' ).addClass( 'no-results' ) )
-						)
-						.insertAfter( $select );
-					const render = () => {
-						$chosen.find( '.selected' ).empty().append(
-							$select.children( ':selected' ).map( function () {
-								return $( '<li>' ).text( this.text )[ 0 ];
-							} ).get()
-						);
-					};
-					$select.on( 'chosen:updated', render );
-					render();
-				} );
-			};
 			loadView = jest.fn( ( name, data, callback ) => {
 				const $projects = $( '<select>' ).attr( 'id', 'newWikiProjects' ).prop( 'multiple', true ).appendTo( $panel );
 				data.wikiProjects.forEach( ( project ) => {
@@ -197,7 +166,10 @@ describe( 'AFCH.SubmissionForms', () => {
 					getShortDescription: () => $.Deferred().resolve( '' )
 				},
 				submission: { shortTitle: 'Example' },
-				loadView: loadView
+				loadView: loadView,
+				checkForEditConflict: () => $.Deferred().resolve( false ),
+				prepareForProcessing: jest.fn(),
+				handleAccept: handleAccept
 			} );
 		} );
 
@@ -206,7 +178,6 @@ describe( 'AFCH.SubmissionForms', () => {
 			jest.restoreAllMocks();
 			AFCH.Page = originalPage;
 			AFCH.api = originalApi;
-			$.fn.chosen = originalChosen;
 			$panel.remove();
 		} );
 
@@ -231,25 +202,51 @@ describe( 'AFCH.SubmissionForms', () => {
 			} ).get();
 		}
 
-		it( 'sorts initial options and selections, and reorders selections when chosen', async () => {
+		it( 'includes stub tags even when StubSorter adds its select after the form loads', async () => {
+			$( '<button>' ).attr( 'id', 'afchSubmitForm' ).appendTo( $panel );
+			await showAcceptOptions();
+			$( '<select>' ).attr( 'id', 'stub-sorter-select' ).prop( 'multiple', true )
+				.append( new Option( 'Example', 'Example-stub', true, true ) ).appendTo( $panel );
+			const submitted = new Promise( ( resolve ) => {
+				handleAccept.mockImplementation( resolve );
+			} );
+			$( '#afchSubmitForm' ).trigger( 'click' );
+			expect( ( await submitted )[ 'stub-sorter-select' ] ).toEqual( [ 'Example-stub' ] );
+		} );
+
+		it( 'keeps initial and updated selections in alphabetical order', async () => {
 			await showAcceptOptions();
 			expect( texts( '#newWikiProjects option' ) ).toEqual( [ 'apple', 'banana', 'Zebra' ] );
-			expect( texts( '#newWikiProjects_chosen .selected li' ) ).toEqual( [ 'apple', 'Zebra' ] );
-			expect( texts( '#newCategories_chosen .selected li' ) ).toEqual( [ 'apple', 'Zebra' ] );
+			expect( texts( '#newWikiProjects + .afch-multiselect button' ) ).toEqual( [ 'apple', 'Zebra' ] );
+			expect( texts( '#newCategories + .afch-multiselect button' ) ).toEqual( [ 'apple', 'Zebra' ] );
 
 			$panel.find( '#newWikiProjects option' ).eq( 1 ).prop( 'selected', true );
 			$panel.find( '#newWikiProjects' ).trigger( 'change' );
-			expect( texts( '#newWikiProjects_chosen .selected li' ) ).toEqual( [ 'apple', 'banana', 'Zebra' ] );
+			expect( texts( '#newWikiProjects + .afch-multiselect button' ) ).toEqual( [ 'apple', 'banana', 'Zebra' ] );
 		} );
 
-		it.each( [ '_chosen', '_chzn' ] )( 'sorts manually added WikiProjects with %s container', async ( suffix ) => {
-			wikiProjectSuffix = suffix;
+		it( 'filters projects and uses the underlying template name for selections', async () => {
 			await showAcceptOptions();
-			const container = '#newWikiProjects' + suffix;
-			$panel.find( container + ' input' ).val( 'Blue' ).trigger( 'keyup' );
-			$panel.find( container + ' .no-results a' ).trigger( 'click' );
-			expect( texts( '#newWikiProjects option' ) ).toEqual( [ 'apple', 'banana', 'Blue', 'Zebra' ] );
-			expect( texts( container + ' .selected li' ) ).toEqual( [ 'apple', 'Blue', 'Zebra' ] );
+			const $input = $( '#newWikiProjects-search' ).trigger( 'focus' ).val( 'NAN' ).trigger( 'input' );
+			expect( texts( '#newWikiProjects-search-list [role=option]' ) ).toEqual( [ 'banana' ] );
+			expect( texts( '#newWikiProjects-search-list mark' ) ).toEqual( [ 'nan' ] );
+			$input.trigger( $.Event( 'keydown', { key: 'Enter' } ) );
+			expect( $( '#newWikiProjects' ).val() ).toEqual( [ 'WikiProject apple', 'WikiProject banana', 'WikiProject Zebra' ] );
+			$( 'button[aria-label="Remove banana"]' ).trigger( 'click' );
+			expect( $( '#newWikiProjects' ).val() ).toEqual( [ 'WikiProject apple', 'WikiProject Zebra' ] );
+		} );
+
+		it( 'adds an unlisted WikiProject as plain text and prevents duplicates', async () => {
+			await showAcceptOptions();
+			const $input = $( '#newWikiProjects-search' ).trigger( 'focus' ).val( 'Blue <b>Sky</b>' ).trigger( 'input' );
+			const $list = $( '#newWikiProjects-search-list' );
+			expect( $list.find( 'mark' ).text() ).toBe( 'Blue <b>Sky</b>' );
+			expect( $list.find( 'b' ) ).toHaveLength( 0 );
+			$list.find( '[role=option]' ).trigger( 'click' );
+			expect( texts( '#newWikiProjects option' ) ).toEqual( [ 'apple', 'banana', 'Blue <b>Sky</b>', 'Zebra' ] );
+			expect( texts( '#newWikiProjects + .afch-multiselect button' ) ).toEqual( [ 'apple', 'Blue <b>Sky</b>', 'Zebra' ] );
+			$input.val( 'blue <b>sky</b>' ).trigger( 'input' );
+			expect( $list.find( '[role=option]' ) ).toHaveLength( 0 );
 		} );
 
 		it.each( [
@@ -275,18 +272,85 @@ describe( 'AFCH.SubmissionForms', () => {
 		it( 'sorts category suggestions and selections after adding one', async () => {
 			await showAcceptOptions();
 			jest.useFakeTimers();
-			$panel.find( '#newCategories_chosen input' ).val( 'a' ).trigger( 'keyup' );
-			$panel.find( '#newCategories_chosen input' ).val( 'al' ).trigger( 'keyup' );
+			const $input = $( '#newCategories-search' ).trigger( 'focus' ).val( 'a' ).trigger( 'input' );
+			$input.val( 'al' ).trigger( 'input' );
 			expect( AFCH.api.getCategoriesByPrefix ).not.toHaveBeenCalled();
 			jest.advanceTimersByTime( 500 );
 			expect( AFCH.api.getCategoriesByPrefix ).toHaveBeenCalledTimes( 1 );
 			expect( AFCH.api.getCategoriesByPrefix ).toHaveBeenCalledWith( 'al' );
 			expect( texts( '#newCategories option' ) ).toEqual( [ 'alpha', 'apple', 'Beta', 'Zebra', 'Zulu' ] );
-			$panel.find( '#newCategories option' ).filter( function () {
-				return this.value === 'Beta';
-			} ).prop( 'selected', true );
-			$panel.find( '#newCategories' ).trigger( 'change' );
-			expect( texts( '#newCategories_chosen .selected li' ) ).toEqual( [ 'apple', 'Beta', 'Zebra' ] );
+			expect( texts( '#newCategories-search-list mark' ) ).toEqual( [ 'al' ] );
+			$( '#newCategories-search-list [role=option]' ).eq( 1 ).trigger( 'click' );
+			expect( texts( '#newCategories + .afch-multiselect button' ) ).toEqual( [ 'apple', 'Beta', 'Zebra' ] );
+		} );
+
+		it( 'filters the previous category suggestions while fetching new ones', async () => {
+			await showAcceptOptions();
+			jest.useFakeTimers();
+			const next = $.Deferred();
+			AFCH.api.getCategoriesByPrefix.mockReturnValueOnce( $.Deferred().resolve( [ 'Alps', 'Asia' ] ) )
+				.mockReturnValueOnce( next );
+			const $input = $( '#newCategories-search' ).trigger( 'focus' ).val( 'a' ).trigger( 'input' );
+			const options = '#newCategories-search-list [role=option]';
+			expect( $input.attr( 'aria-expanded' ) ).toBe( 'false' );
+			jest.advanceTimersByTime( 500 );
+			expect( texts( options ) ).toEqual( [ 'Alps', 'Asia' ] );
+
+			$input.val( 'al' ).trigger( 'input' );
+			expect( texts( options ) ).toEqual( [ 'Alps' ] );
+			expect( texts( '#newCategories-search-list mark' ) ).toEqual( [ 'Al' ] );
+			jest.advanceTimersByTime( 500 );
+			expect( AFCH.api.getCategoriesByPrefix ).toHaveBeenLastCalledWith( 'al' );
+			expect( texts( options ) ).toEqual( [ 'Alps' ] );
+			next.resolve( [ 'Alps', 'Alaska' ] );
+			expect( texts( options ) ).toEqual( [ 'Alaska', 'Alps' ] );
+		} );
+
+		it( 'selects the hovered category on Enter, even after suggestions refresh', async () => {
+			await showAcceptOptions();
+			jest.useFakeTimers();
+			AFCH.api.getCategoriesByPrefix.mockReturnValueOnce( $.Deferred().resolve( [ 'Alaska', 'Alps' ] ) )
+				.mockReturnValueOnce( $.Deferred().resolve( [ 'Alabama', 'Alaska', 'Alps' ] ) );
+			const $input = $( '#newCategories-search' ).trigger( 'focus' ).val( 'a' ).trigger( 'input' );
+			const $list = $( '#newCategories-search-list' );
+			jest.advanceTimersByTime( 500 );
+			expect( $list.find( '[aria-selected=true]' ).text() ).toBe( 'Alaska' );
+			$input.val( 'al' ).trigger( 'input' );
+			$list.find( 'mark' ).last().trigger( 'mousemove' );
+			expect( $list.find( '[aria-selected=true]' ).text() ).toBe( 'Alps' );
+			expect( $input.attr( 'aria-activedescendant' ) ).toBe( $list.find( '[role=option]' ).last().attr( 'id' ) );
+			jest.advanceTimersByTime( 500 );
+			expect( $list.find( '[aria-selected=true]' ).text() ).toBe( 'Alps' );
+			$input.trigger( $.Event( 'keydown', { key: 'Enter' } ) );
+			expect( $( '#newCategories' ).val() ).toEqual( [ 'Alps', 'apple', 'Zebra' ] );
+		} );
+
+		it( 'ignores stale category responses and does not duplicate existing selections', async () => {
+			await showAcceptOptions();
+			jest.useFakeTimers();
+			const first = $.Deferred(), second = $.Deferred();
+			AFCH.api.getCategoriesByPrefix.mockReturnValueOnce( first ).mockReturnValueOnce( second );
+			const $input = $( '#newCategories-search' ).trigger( 'focus' ).val( 'a' ).trigger( 'input' );
+			jest.advanceTimersByTime( 500 );
+			$input.val( 'ap' ).trigger( 'input' );
+			jest.advanceTimersByTime( 500 );
+			second.resolve( [ 'apple', 'apricot' ] );
+			first.resolve( [ 'apartment', 'alpha' ] );
+			expect( texts( '#newCategories-search-list [role=option]' ) ).toEqual( [ 'apricot' ] );
+			expect( texts( '#newCategories option' ) ).toEqual( [ 'apple', 'apricot', 'Zebra' ] );
+		} );
+
+		it( 'keeps the menu closed when suggestions arrive after Escape', async () => {
+			await showAcceptOptions();
+			jest.useFakeTimers();
+			const request = $.Deferred();
+			AFCH.api.getCategoriesByPrefix.mockReturnValue( request );
+			const $input = $( '#newCategories-search' ).trigger( 'focus' ).val( 'a' ).trigger( 'input' );
+			jest.advanceTimersByTime( 500 );
+			$input.trigger( $.Event( 'keydown', { key: 'Escape' } ) );
+			request.resolve( [ 'alpha' ] );
+			expect( $input.attr( 'aria-expanded' ) ).toBe( 'false' );
+			expect( texts( '#newCategories option' ) ).toEqual( [ 'apple', 'Zebra' ] );
 		} );
 	} );
 
