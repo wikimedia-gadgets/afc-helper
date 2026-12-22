@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $, mw ) {
+( function () {
 	$.extend( AFCH, {
 		/**
 		 * Represents a page, mainly a wrapper for various actions
@@ -296,5 +296,5 @@
 		}
 	} );
 
-}( AFCH, jQuery, mediaWiki ) );
+}() );
 // </nowiki>

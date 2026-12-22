@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $, mw ) {
+( function () {
 	$.extend( AFCH, {
 		/**
 		 * Removes a key from a given object and returns the value of the key
@@ -345,5 +345,5 @@
 
 	} );
 
-}( AFCH, jQuery, mediaWiki ) );
+}() );
 // </nowiki>

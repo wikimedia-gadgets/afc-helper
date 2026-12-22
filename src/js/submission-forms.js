@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $, mw ) {
+( function () {
 	/**
 	 * Creates the form setup handlers for a submission review panel.
 	 *
@@ -902,5 +902,5 @@
 		this.showSubmitOptions = showSubmitOptions;
 		this.showPostponeG13Options = showPostponeG13Options;
 	};
-}( AFCH, jQuery, mediaWiki ) );
+}() );
 // </nowiki>

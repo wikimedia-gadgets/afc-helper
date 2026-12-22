@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $, mw ) {
+( function () {
 	$.extend( AFCH, {
 		/**
 		 * AFCH.Preferences is a mechanism for accessing and altering user
@@ -159,5 +159,5 @@
 		}
 	} );
 
-}( AFCH, jQuery, mediaWiki ) );
+}() );
 // </nowiki>

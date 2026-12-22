@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $, mw ) {
+( function () {
 	/**
 	 * Loads warnings about the submission
 	 *
@@ -303,5 +303,5 @@
 			return null;
 		} );
 	}
-}( AFCH, jQuery, mediaWiki ) );
+}() );
 // </nowiki>

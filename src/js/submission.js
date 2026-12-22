@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $, mw ) {
+( function () {
 	if ( typeof inUnitTestEnvironment === 'undefined' ) {
 		// Small optimization. Don't load the submission module if not needed on this page.
 		if ( mw.config.get( 'wgArticleId' ) === 0 ||
@@ -513,5 +513,5 @@
 		} );
 	};
 
-}( AFCH, jQuery, mediaWiki ) );
+}() );
 // </nowiki>

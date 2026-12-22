@@ -1,5 +1,5 @@
 // <nowiki>
-( function ( AFCH, $ ) {
+( function () {
 	function normalizeTemplateName( name ) {
 		return name.replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim().toLowerCase();
 	}
@@ -403,5 +403,5 @@
 			return uniqueBanners;
 		}
 	} );
-}( AFCH, jQuery ) );
+}() );
 // </nowiki>
