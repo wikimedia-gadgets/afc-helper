@@ -29,7 +29,7 @@ const TARGETS = {
     'templates/tpl-submissions.html': 'afchelper-tpl-submissions.js',
 };
 
-function readCredentials() {
+function readCredentialsFromFile() {
     const filePath = path.join(__dirname, 'credentials.json');
     if (fs.existsSync(filePath)) {
         try {
@@ -39,6 +39,15 @@ function readCredentials() {
         }
     }
     return {};
+}
+
+function readCredentialsFromEnv() {
+    const creds = {};
+    if (process.env.API_URL) creds.site = process.env.API_URL;
+    if (process.env.USERNAME) creds.username = process.env.USERNAME;
+    if (process.env.PASSWORD) creds.password = process.env.PASSWORD;
+    if (process.env.ACCESS_TOKEN) creds.accessToken = process.env.ACCESS_TOKEN;
+    return creds;
 }
 
 function exit(msg) {
@@ -65,9 +74,10 @@ function resolveApiUrl(site) {
         .allowUnknownOption(false)
         .parse(process.argv);
 
-    // Merge CLI > credentials.json
+    // Merge CLI > env vars > credentials.json
     const conf = {
-        ...readCredentials(),
+        ...readCredentialsFromFile(),
+        ...readCredentialsFromEnv(),
         ...program.opts()
     }
 
