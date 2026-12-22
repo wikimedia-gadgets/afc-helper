@@ -1,4 +1,5 @@
-/* eslint-env node, es2021 */
+#!/usr/bin/env node
+'use strict';
 
 const fs = require( 'fs/promises' );
 const path = require( 'path' );
