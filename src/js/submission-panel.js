@@ -8,11 +8,8 @@
 			return;
 		}
 		$( () => {
-			if ( !AFCH.setup() ) {
-				mw.notify( 'AFCH could not be loaded: ' + ( AFCH.error || 'unknown error' ),
-					{ title: 'AFCH error' } );
-				return;
-			}
+			AFCH.setup();
+
 			// Do not offer review on nonexistent pages or non-wikitext pages.
 			if ( !window.AFCH || mw.config.get( 'wgArticleId' ) === 0 ||
 				mw.config.get( 'wgPageContentModel' ) !== 'wikitext' ) {

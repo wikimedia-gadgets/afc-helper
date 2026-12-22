@@ -980,18 +980,8 @@ AFCH.MOSOrderPositionFinder = class MOSOrderPositionFinder {
 		return this.sectionStartPositions[ section ];
 	}
 
-	// https://stackoverflow.com/a/13109786/3480193
-	_arraySearch( arr, val ) {
-		for ( let i = 0; i < arr.length; i++ ) {
-			if ( arr[ i ] === val ) {
-				return i;
-			}
-		}
-		return false;
-	}
-
 	_getPositionOfClosestSection( section ) {
-		const sectionKey = this._arraySearch( this.sectionOrder, section );
+		const sectionKey = this.sectionOrder.indexOf( section );
 
 		// Use the earliest position among all later sections. The first section
 		// found may be out of order and occur after the lead.

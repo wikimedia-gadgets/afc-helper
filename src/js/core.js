@@ -44,17 +44,9 @@
 		},
 
 		/**
-		 * Prepares the AFCH gadget by setting constants and checking environment
-		 *
-		 * @return {boolean} Whether or not all setup functions executed successfully
+		 * Prepares the AFCH gadget and starts the whitelist check if required
 		 */
 		setup: function () {
-			// Check requirements
-			if ( 'ajax' in $.support && !$.support.ajax ) {
-				AFCH.error = 'AFCH requires AJAX';
-				return false;
-			}
-
 			AFCH.api = new mw.Api();
 
 			// Set up the preferences interface
@@ -110,8 +102,6 @@
 			if ( AFCH.consts.whitelistRequired ) {
 				AFCH.checkWhitelist();
 			}
-
-			return true;
 		},
 
 		/**

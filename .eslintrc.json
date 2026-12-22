@@ -55,7 +55,6 @@
 		"no-jquery/no-map-util": "off",
 		"no-jquery/no-sizzle": "off",
 		"no-jquery/no-slide": "off",
-		"no-jquery/no-support": "off",
 		"no-jquery/no-trim": "off",
 		"no-undef": "off",
 		"prefer-const": "off",

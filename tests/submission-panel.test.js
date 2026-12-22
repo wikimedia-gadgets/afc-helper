@@ -20,28 +20,25 @@ async function waitFor( predicate ) {
 }
 
 describe( 'gadget startup', () => {
-	let originalFlag, originalAFCH, originalPrefs, originalError, config, setup, addLink;
+	let originalFlag, originalAFCH, originalPrefs, config, setup, addLink;
 
 	beforeEach( () => {
 		originalFlag = inUnitTestEnvironment;
 		originalAFCH = window.AFCH;
 		originalPrefs = AFCH.prefs;
-		originalError = AFCH.error;
 		inUnitTestEnvironment = undefined;
 		AFCH.prefs = { autoOpen: false, launchLinkPosition: 'p-cactions' };
 		config = { wgNamespaceNumber: 118, wgArticleId: 1, wgPageContentModel: 'wikitext' };
 		jest.spyOn( mw.config, 'get' ).mockImplementation( ( key ) => config[ key ] );
-		setup = jest.spyOn( AFCH, 'setup' ).mockReturnValue( true );
+		setup = jest.spyOn( AFCH, 'setup' ).mockImplementation( () => {} );
 		addLink = jest.spyOn( mw.util, 'addPortletLink' ).mockImplementation( () => $( '<a>' )[ 0 ] );
 		jest.spyOn( AFCH, 'addDestroyFunction' ).mockImplementation( () => {} );
-		jest.spyOn( mw, 'notify' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
 		jest.restoreAllMocks();
 		window.AFCH = originalAFCH;
 		AFCH.prefs = originalPrefs;
-		AFCH.error = originalError;
 		inUnitTestEnvironment = originalFlag;
 	} );
 
@@ -58,15 +55,6 @@ describe( 'gadget startup', () => {
 		} );
 		loadSubmissions();
 		await waitFor( () => addLink.mock.calls.length );
-	} );
-
-	it( 'reports setup failure without adding the launch link', async () => {
-		AFCH.error = 'setup failed';
-		setup.mockReturnValue( false );
-		loadSubmissions();
-		await waitFor( () => mw.notify.mock.calls.length );
-		expect( mw.notify ).toHaveBeenCalledWith( 'AFCH could not be loaded: setup failed', { title: 'AFCH error' } );
-		expect( addLink ).not.toHaveBeenCalled();
 	} );
 
 	it.each( [
@@ -89,7 +77,6 @@ describe( 'gadget startup', () => {
 	it( 'does not add a link if setup synchronously destroys AFCH', async () => {
 		setup.mockImplementation( () => {
 			window.AFCH = false;
-			return true;
 		} );
 		loadSubmissions();
 		await waitFor( () => setup.mock.calls.length );
@@ -143,7 +130,7 @@ describe( 'submission actions', () => {
 			return page;
 		};
 		jest.spyOn( mw.util, 'addPortletLink' ).mockImplementation( () => $( '<a>' ).attr( 'id', 'afch-launch' ).appendTo( document.body )[ 0 ] );
-		jest.spyOn( AFCH, 'setup' ).mockReturnValue( true );
+		jest.spyOn( AFCH, 'setup' ).mockImplementation( () => {} );
 		const getConfig = mw.config.get.bind( mw.config );
 		jest.spyOn( mw.config, 'get' ).mockImplementation( ( key ) => {
 			const values = {
