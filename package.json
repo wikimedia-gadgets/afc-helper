@@ -12,7 +12,8 @@
   },
   "scripts": {
     "test": "jest --verbose",
-    "lint": "eslint src tests Gruntfile.js --max-warnings=0",
+    "lint": "eslint src tests scripts/build.js --max-warnings=0",
+    "build": "node scripts/build.js",
     "deploy": "node scripts/deploy.js",
     "start": "node scripts/server.js"
   },
@@ -22,12 +23,9 @@
   "devDependencies": {
     "commander": "^14.0.0",
     "eslint-config-wikimedia": "^0.32.3",
-    "grunt": "^1.4.1",
-    "grunt-contrib-clean": "^2.0.0",
-    "grunt-contrib-copy": "^1.0.0",
-    "grunt-contrib-less": "^3.0.0",
     "jest": "^27.5.1",
     "jquery": "^3.6.0",
+    "less": "^4.1.1",
     "mock-mediawiki": "^1.5.1",
     "mwn": "^3.0.1",
     "simple-git": "^3.28.0"
