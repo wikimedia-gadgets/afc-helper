@@ -393,6 +393,11 @@
 				params: newParams
 			} );
 		} else {
+			// The timestamp of an unsubmitted draft is when the template was added, not when it was submitted
+			if ( relevantTemplate.status === 't' && newStatus !== 't' ) {
+				relevantTemplate.timestamp = '{{subst:REVISIONTIMESTAMP}}';
+			}
+
 			// Just modify the template at the top of the stack
 			relevantTemplate.status = newStatus;
 			relevantTemplate.params.ns = mw.config.get( 'wgNamespaceNumber' );
