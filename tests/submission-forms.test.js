@@ -332,3 +332,44 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms accept form when the page and its talk page exist', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it.each( [ 'first', 'last' ] )( 'shows the error about the page if the talk page response is %s', async ( talkPageResponse ) => {
+		const talkPageRequests = [];
+		const { $panel, forms, restore } = createSubmissionForm( {
+			apiGet: ( request ) => {
+				if ( request.action === 'titleblacklist' ) {
+					return $.Deferred().resolve( [ { titleblacklist: { result: 'ok' } } ][ 0 ], {} );
+				}
+				if ( request.inprop === 'protection' ) {
+					return $.Deferred().resolve( { query: { pages: { 1: { title: 'Example' } } } }, {} );
+				}
+				const deferred = $.Deferred();
+				talkPageRequests.push( deferred );
+				return deferred;
+			}
+		} );
+		const answerTalkPageRequests = () => talkPageRequests.forEach( ( request ) => request.resolve( { query: { pages: { 2: {} } } } ) );
+		const waitFor = async ( predicate ) => {
+			for ( let i = 0; i < 200 && !predicate(); i++ ) {
+				await new Promise( ( resolve ) => {
+					setTimeout( resolve, 10 );
+				} );
+			}
+		};
+		try {
+			forms.showAcceptOptions();
+			await waitFor( () => talkPageRequests.length );
+			if ( talkPageResponse === 'first' ) {
+				answerTalkPageRequests();
+			}
+			await waitFor( () => $panel.find( '#newTitle' ).hasClass( 'bad-input' ) );
+			answerTalkPageRequests();
+			expect( $panel.find( '#titleStatus' ).text() ).toBe( 'Whoops, the page "Example" already exists.' );
+		} finally {
+			restore();
+		}
+	} );
+} );
