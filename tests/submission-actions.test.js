@@ -359,3 +359,39 @@ Lead.
 		} );
 	} );
 } );
+
+describe( 'AFCH.SubmissionActions copyvio CSD log', () => {
+	afterEach( () => {
+		jest.restoreAllMocks();
+	} );
+
+	it.each( [ [ [ 'cv' ] ], [ [ 'bio', 'cv' ] ] ] )( 'logs G12 for the decline reasons %j', ( declineReason ) => {
+		const originalConsts = AFCH.consts;
+		AFCH.consts = { user: 'Reviewer', actionTags: {} };
+		jest.spyOn( AFCH.userData, 'get' ).mockReturnValue( {} );
+		jest.spyOn( AFCH.userData, 'set' ).mockImplementation( () => {} );
+		jest.spyOn( AFCH.actions, 'logAfc' ).mockImplementation( () => {} );
+		const logCSD = jest.spyOn( AFCH.actions, 'logCSD' ).mockImplementation( () => {} );
+		const submission = new AFCH.Submission( new AFCH.Page( 'Draft:Example' ) );
+		submission.getSubmitter = () => $.Deferred().resolve( 'Author' );
+
+		try {
+			new AFCH.SubmissionActions( {
+				$afch: $( '<div>' ),
+				page: { rawTitle: 'Draft:Example', edit: jest.fn(), additionalData: {} },
+				submission: submission,
+				prepareForProcessing: jest.fn()
+			} ).handleDecline( {
+				afchText: new AFCH.Text( 'Lead.' ),
+				declineRejectWrapper: 'decline',
+				declineReason: declineReason,
+				declineReasonTexts: declineReason,
+				cvUrlTextarea: 'https://example.com',
+				csdSubmission: true
+			} );
+		} finally {
+			AFCH.consts = originalConsts;
+		}
+		expect( logCSD ).toHaveBeenCalledWith( expect.objectContaining( { reason: expect.stringContaining( 'WP:G12' ) } ) );
+	} );
+} );
