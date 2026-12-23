@@ -4,29 +4,12 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
 const { build } = require( './build' );
+const { SCRIPTS, STYLESHEET, TEMPLATES } = require( './gadget-files' );
 const { Command } = require( 'commander' );
 const { Mwn } = require( 'mwn' );
 const simpleGit = require( 'simple-git' );
 
-const TARGETS = {
-	// Mapping of repository paths to unprefixed page names
-	'src/afch.js': 'afchelper.js',
-	'build/afch.css': 'afchelper.css',
-	'src/js/core.js': 'afchelper-core.js',
-	'src/js/core-utils.js': 'afchelper-core-utils.js',
-	'src/js/wikitext-utils.js': 'afchelper-wikitext-utils.js',
-	'src/js/page.js': 'afchelper-page.js',
-	'src/js/api-actions.js': 'afchelper-api-actions.js',
-	'src/js/preferences.js': 'afchelper-preferences.js',
-	'src/js/submission.js': 'afchelper-submission.js',
-	'src/js/mos-order-position-finder.js': 'afchelper-mos-order-position-finder.js',
-	'src/js/submission-text.js': 'afchelper-submission-text.js',
-	'src/js/submission-warnings.js': 'afchelper-submission-warnings.js',
-	'src/js/submission-actions.js': 'afchelper-submission-actions.js',
-	'src/js/submission-forms.js': 'afchelper-submission-forms.js',
-	'src/js/submission-panel.js': 'afchelper-submission-panel.js',
-	'src/templates/tpl-submissions.html': 'afchelper-tpl-submissions.js'
-};
+const TARGETS = [ ...SCRIPTS, STYLESHEET, TEMPLATES ];
 
 function readCredentialsFromFile() {
 	const filePath = path.join( __dirname, 'credentials.json' );
@@ -131,7 +114,7 @@ function resolveApiUrl( site ) {
 		exit( 'Login failed: ', e );
 	}
 
-	for ( const [ fileName, pageName ] of Object.entries( TARGETS ) ) {
+	for ( const { file: fileName, page: pageName } of TARGETS ) {
 		const filePath = path.join( __dirname, '..', fileName );
 		const pageTitle = conf.base + pageName;
 
