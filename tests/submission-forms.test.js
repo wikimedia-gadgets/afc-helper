@@ -332,3 +332,29 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms accept form without the WikiProject list', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it( 'opens the form and shows an error', async () => {
+		const { $panel, forms, restore } = createSubmissionForm();
+		mw.storage.getObject.mockReturnValue( null );
+		jest.spyOn( $, 'ajax' ).mockImplementation( () => $.Deferred().reject( {}, 'error', 'Not found' ) );
+		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const notify = jest.spyOn( mw, 'notify' ).mockImplementation( () => {} );
+		try {
+			forms.showAcceptOptions();
+			for ( let i = 0; i < 200 && !$panel.find( '#newTitle' ).length; i++ ) {
+				await new Promise( ( resolve ) => {
+					setTimeout( resolve, 10 );
+				} );
+			}
+			expect( $panel.find( '#newTitle' ) ).toHaveLength( 1 );
+			expect( $panel.find( '#newWikiProjects' ) ).toHaveLength( 0 );
+			expect( notify ).toHaveBeenCalledTimes( 1 );
+			expect( notify ).toHaveBeenCalledWith( 'Could not load WikiProject list!' );
+		} finally {
+			restore();
+		}
+	} );
+} );
