@@ -170,6 +170,11 @@
 			const title = AFCH.decodeUrlText( encodedTitle ),
 				displayTitle = AFCH.decodeUrlText( encodedDisplayTitle );
 
+			// As wikilinks, these would add the page to a category or embed the file
+			if ( /^\s*(?:category|file|image)\s*(?::|%3a)/i.test( title ) ) {
+				return match;
+			}
+
 			// Don't include the displayTitle if it is equal to the title
 			if ( displayTitle && title !== displayTitle ) {
 				return '[[' + title + '|' + displayTitle + ']]';
