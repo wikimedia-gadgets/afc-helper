@@ -104,9 +104,35 @@ describe( 'AFCH.actions.notifyUser()', () => {
 			[ textProperty ]: expectedText
 		};
 		if ( !autoSubscribe ) {
-			expectedRequest.redirect = true;
+			expectedRequest.redirect = false;
 		}
 		expect( AFCH.api.postWithEditToken ).toHaveBeenCalledWith( expect.objectContaining( expectedRequest ) );
+	} );
+
+	describe( 'with an untrusted target', () => {
+		beforeEach( () => {
+			AFCH.api = {
+				get: jest.fn( ( request ) => $.Deferred().resolve( {
+					query: { pages: { 1: { pageid: 1, title: request.redirects ? 'MediaWiki:Common.js' : request.titles } } }
+				} ) ),
+				postWithEditToken: jest.fn().mockReturnValue( $.Deferred().resolve( { edit: { result: 'Success', newrevid: 123 } } ) )
+			};
+			AFCH.prefs = { autoSubscribe: false };
+			AFCH.consts = { nullstatus: { update: jest.fn() } };
+		} );
+
+		it.each( [ 'User:Example/common.js', 'MediaWiki:Common.js', ':Main Page', 'Foo#}}', 'Foo|bar', '' ] )( 'does not notify "%s"', async ( user ) => {
+			await expect( AFCH.actions.notifyUser( user, { message: 'Notice', hide: true } ) ).rejects.toBe( 'invalid-username' );
+			expect( AFCH.api.postWithEditToken ).not.toHaveBeenCalled();
+		} );
+
+		it( 'does not follow a user talk page redirect to another namespace', () => {
+			AFCH.actions.notifyUser( 'Example', { message: 'Notice', hide: true } );
+
+			expect( AFCH.api.get ).toHaveBeenCalledTimes( 2 );
+			expect( AFCH.api.postWithEditToken ).not.toHaveBeenCalled();
+			expect( AFCH.consts.nullstatus.update ).toHaveBeenCalledWith( expect.stringContaining( 'redirect-to-other-namespace' ) );
+		} );
 	} );
 } );
 

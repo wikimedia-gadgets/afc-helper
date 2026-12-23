@@ -450,22 +450,21 @@
 	};
 
 	/**
-	 * Gets the submitter, or, if no specific submitter is available,
-	 * just the page creator. Prefers an existing user talk page before
+	 * Gets the submitter, or, if no specific submitter is available
+	 * or the submitter is not a usable username, just the page creator. Prefers an existing user talk page before
 	 * resolving renamed submitters.
 	 *
 	 * @return {jQuery.Deferred} resolves with user
 	 */
 	AFCH.Submission.prototype.getSubmitter = function () {
-		const userTalkNamespace = 3,
-			user = this.params.u,
-			userTalkTitle = user && new mw.Title( user, userTalkNamespace ).getPrefixedText();
+		const user = this.params.u,
+			userTalkTitle = user && AFCH.getUserTalkTitle( user );
 
-		if ( !user ) {
+		if ( !userTalkTitle ) {
 			return this.page.getCreator();
 		}
 
-		return new AFCH.Page( userTalkTitle ).exists().then( ( talkPageExists ) => {
+		return new AFCH.Page( userTalkTitle.getPrefixedText() ).exists().then( ( talkPageExists ) => {
 			if ( talkPageExists ) {
 				return user;
 			}

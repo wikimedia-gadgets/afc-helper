@@ -695,8 +695,8 @@
 					const usersToNotify = [ creator ];
 
 					$.each( afchSubmission.submitters, ( _, submitter ) => {
-						// Don't notify the same user multiple times
-						if ( usersToNotify.indexOf( submitter ) === -1 ) {
+						// Don't notify the same user multiple times, and skip values that aren't usable usernames
+						if ( usersToNotify.indexOf( submitter ) === -1 && AFCH.getUserTalkTitle( submitter ) ) {
 							usersToNotify.push( submitter );
 						}
 					} );

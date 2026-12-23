@@ -238,6 +238,15 @@ describe( 'AFCH.Submission.getSubmitter()', () => {
 		expect( AFCH.api.get ).not.toHaveBeenCalled();
 	} );
 
+	it.each( [
+		'User:Example/common.js', 'MediaWiki:Common.js', ':Main Page', 'Foo#}} {{Injected}}', 'Foo|bar'
+	] )( 'uses the page creator when the submitter is not a usable username: %s', async ( user ) => {
+		submission.params.u = user;
+		jest.spyOn( submission.page, 'getCreator' ).mockReturnValue( $.Deferred().resolve( 'Creator' ) );
+		await expect( submission.getSubmitter() ).resolves.toBe( 'Creator' );
+		expect( AFCH.api.get ).not.toHaveBeenCalled();
+	} );
+
 	it( 'propagates account lookup errors', async () => {
 		submission.params.u = 'Example';
 		AFCH.api.get.mockImplementation( ( request ) => request.prop === 'info' ?

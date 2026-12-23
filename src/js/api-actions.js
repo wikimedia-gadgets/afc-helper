@@ -126,7 +126,7 @@
 			 *                          mode: {string} 'appendtext' or 'prependtext'; default: (replace everything)
 			 *                          hide: {boolean} Set to true to supress logging in statusWindow
 			 *                          statusText: {string} message to show in status; default: "Editing"
-			 *                          followRedirects: {boolean} true to follow redirects, false to ignore redirects
+			 *                          followRedirects: {boolean} true to follow redirects within the same namespace, false to ignore redirects. The edit fails if the page redirects to another namespace.
 			 *                          watchlist: {string} 'nochange', 'preferences', 'unwatch', or 'watch'
 			 *                          subscribe: {boolean} when appending a talk page section, whether or not to subscribe to it
 			 *                          actionTag: {string} additional edit tag for the moderator action, from AFCH.consts.actionTags
@@ -217,7 +217,15 @@
 							return;
 						}
 
+						// Whoever controls the page controls the redirect. Don't let it send the edit to, for example, a script page.
+						if ( new mw.Title( page.title ).getNamespaceId() !== new mw.Title( pagename ).getNamespaceId() ) {
+							AFCH.actions.failEdit( 'redirect-to-other-namespace', deferred, status );
+							return;
+						}
+
 						request[ options.subscribe ? 'page' : 'title' ] = page.title;
+						// The redirect is already resolved. Following another one would skip the check above.
+						request.redirect = false;
 						AFCH.actions.postEdit( request, options, deferred, status );
 					} ).fail( ( err ) => {
 						AFCH.actions.failEdit( err, deferred, status );
@@ -301,7 +309,13 @@
 			 */
 			notifyUser: function ( user, options ) {
 				const deferred = $.Deferred(),
-					userTalkPage = new AFCH.Page( new mw.Title( user, 3 ).getPrefixedText() ); // 3 = user talk namespace
+					userTalkTitle = AFCH.getUserTalkTitle( user );
+
+				if ( !userTalkTitle ) {
+					return deferred.reject( 'invalid-username' );
+				}
+
+				const userTalkPage = new AFCH.Page( userTalkTitle.getPrefixedText() );
 
 				userTalkPage.exists().done( ( exists ) => {
 					userTalkPage.edit( {
