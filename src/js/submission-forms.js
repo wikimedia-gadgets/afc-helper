@@ -413,7 +413,8 @@
 							if ( $field.val() !== value ) {
 								return;
 							}
-							if ( !data.query.pages.hasOwnProperty( '-1' ) ) {
+							// Don't replace an error about the title itself
+							if ( !data.query.pages.hasOwnProperty( '-1' ) && !$field.hasClass( 'bad-input' ) ) {
 								$status.html( 'The talk page for "' + linkToPage + '" exists.' );
 							}
 						} );
