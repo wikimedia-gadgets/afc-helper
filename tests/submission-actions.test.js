@@ -359,3 +359,71 @@ Lead.
 		} );
 	} );
 } );
+
+describe( 'AFCH.SubmissionActions quick actions', () => {
+	let originalApi, originalConsts, OriginalPage, laterRevisions, page, submission, redirectEdit, actions;
+
+	beforeEach( () => {
+		originalApi = AFCH.api;
+		originalConsts = AFCH.consts;
+		OriginalPage = AFCH.Page;
+		laterRevisions = [];
+		AFCH.consts = { user: 'Reviewer' };
+		AFCH.api = {
+			get: jest.fn( ( request ) => $.Deferred().resolve( { query: { pages: [ {
+				revisions: request.rvstart ? laterRevisions : [ { timestamp: '2024-01-01T00:00:00Z' } ]
+			} ] } } ) )
+		};
+		redirectEdit = jest.fn();
+		AFCH.Page = function () {
+			this.edit = redirectEdit;
+		};
+		page = {
+			rawTitle: 'Draft:Example',
+			edit: jest.fn(),
+			getText: () => $.Deferred().resolve( '{{AfC submission|d|bio}}\nLead.' )
+		};
+		submission = { setStatus: jest.fn(), makeWikicode: () => '{{AfC submission|r}}' };
+		$( document.body ).append( $( '<div>' ).attr( 'id', 'afchEditConflict' ) );
+		actions = new AFCH.SubmissionActions( {
+			$afch: $( '<div>' ),
+			page: page,
+			submission: submission,
+			prepareForProcessing: jest.fn()
+		} );
+	} );
+
+	afterEach( () => {
+		$( '#afchEditConflict' ).remove();
+		AFCH.api = originalApi;
+		AFCH.consts = originalConsts;
+		AFCH.Page = OriginalPage;
+	} );
+
+	async function waitFor( predicate ) {
+		for ( let i = 0; i < 200 && !predicate(); i++ ) {
+			await new Promise( ( resolve ) => {
+				setTimeout( resolve, 10 );
+			} );
+		}
+	}
+
+	const quickActions = [ [ 'handleCleanup' ], [ 'handleMark' ], [ 'handleAcceptOverRedirect', 'Example' ] ];
+
+	it.each( quickActions )( '%s does not overwrite another user\'s edit', async ( action, ...args ) => {
+		laterRevisions = [ { user: 'Other reviewer' } ];
+		actions[ action ]( ...args );
+		await waitFor( () => $( '#afchEditConflict' ).text() );
+		expect( page.edit ).not.toHaveBeenCalled();
+		expect( redirectEdit ).not.toHaveBeenCalled();
+		expect( $( '#afchEditConflict' ).text() ).toContain( 'Edit conflict!' );
+	} );
+
+	it.each( quickActions )( '%s edits the page once when there is no edit conflict', async ( action, ...args ) => {
+		actions[ action ]( ...args );
+		actions[ action ]( ...args );
+		await waitFor( () => page.edit.mock.calls.length );
+		expect( page.edit ).toHaveBeenCalledTimes( 1 );
+		expect( $( '#afchEditConflict' ).text() ).toBe( '' );
+	} );
+} );

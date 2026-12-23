@@ -16,9 +16,39 @@
 		const afchSubmission = dependencies.submission;
 		const prepareForProcessing = dependencies.prepareForProcessing;
 
+		let isCheckingForEditConflict = false;
+
+		/**
+		 * Runs an action that doesn't have its own form, unless somebody else has edited the page
+		 *
+		 * @param {Function} action
+		 */
+		function runUnlessEditConflict( action ) {
+			if ( isCheckingForEditConflict ) {
+				return;
+			}
+			isCheckingForEditConflict = true;
+			checkForEditConflict().then( ( editConflict ) => {
+				if ( editConflict ) {
+					showEditConflictMessage();
+				} else {
+					action();
+				}
+			} ).catch( ( error ) => {
+				console.error( error );
+				mw.notify( 'AFCH: Could not check for edit conflicts. Please try again.', { type: 'error' } );
+			} ).then( () => {
+				isCheckingForEditConflict = false;
+			} );
+		}
+
 		// These functions perform a given action using data passed in the `data` parameter.
 
 		function handleAcceptOverRedirect( destinationPageTitle ) {
+			runUnlessEditConflict( () => acceptOverRedirect( destinationPageTitle ) );
+		}
+
+		function acceptOverRedirect( destinationPageTitle ) {
 			// get rid of the accept form. replace it with the status div.
 			prepareForProcessing();
 
@@ -619,6 +649,10 @@
 		}
 
 		function handleCleanup() {
+			runUnlessEditConflict( cleanUpSubmission );
+		}
+
+		function cleanUpSubmission() {
 			prepareForProcessing( 'Cleaning' );
 
 			afchPage.getText( false ).done( ( rawText ) => {
@@ -639,6 +673,10 @@
 		}
 
 		function handleMark( unmark ) {
+			runUnlessEditConflict( () => markSubmission( unmark ) );
+		}
+
+		function markSubmission( unmark ) {
 			const actionText = ( unmark ? 'Unmarking' : 'Marking' );
 
 			prepareForProcessing( actionText, 'mark' );
