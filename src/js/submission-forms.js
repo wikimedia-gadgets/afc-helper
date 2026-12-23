@@ -397,9 +397,15 @@
 							$submitButton = $afch.find( '#afchSubmitForm' ),
 							value = $field.val();
 
-						// If there is no value, die now, because otherwise mw.Title
-						// will throw an exception due to an invalid title
-						if ( !value ) {
+						// If the title is blank or invalid, die now, because otherwise
+						// mw.Title will throw an exception
+						if ( !mw.Title.newFromText( value ) ) {
+							$field.addClass( 'bad-input' );
+							$status.text( 'That is not a valid page title.' );
+							$submitButton
+								.addClass( 'disabled' )
+								.css( 'pointer-events', 'none' )
+								.text( 'The proposed title is invalid' );
 							return;
 						}
 						page = new AFCH.Page( value );
