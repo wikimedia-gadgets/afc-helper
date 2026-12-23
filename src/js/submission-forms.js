@@ -57,7 +57,21 @@
 		 *                           into the data passed to `fn`
 		 */
 		function addFormSubmitHandler( fn, extraData ) {
+			let isSubmitting = false;
+
+			function handleRequestError( error ) {
+				isSubmitting = false;
+				console.error( error );
+				mw.notify( 'AFCH: Could not submit the form. Please try again.', { type: 'error' } );
+			}
+
 			$afch.find( '#afchSubmitForm' ).on( 'click', () => {
+				// The button is only disabled after the requests below, so ignore further clicks until then
+				if ( isSubmitting ) {
+					return;
+				}
+				isSubmitting = true;
+
 				const data = {};
 
 				// Provide page text; use cache created after afchSubmission.parse()
@@ -81,8 +95,8 @@
 
 						// Now finally call the applicable handler
 						fn( data );
-					} );
-				} );
+					}, handleRequestError );
+				} ).fail( handleRequestError );
 			} );
 		}
 
