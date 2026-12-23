@@ -6,6 +6,14 @@
 
 /* eslint-env jest, node */
 
+// mock-mediawiki provides mw.template but not its Mustache compiler.
+const Mustache = require( 'mustache' );
+mw.template.registerCompiler( 'mustache', {
+	compile: ( source ) => ( {
+		render: ( data ) => $( $.parseHTML( Mustache.render( source, data ) ) )
+	} )
+} );
+
 inUnitTestEnvironment = true;
 
 window.AFCH = {};
