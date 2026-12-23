@@ -332,3 +332,27 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms accept form with an invalid title', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it.each( [ 'Foo[bar', '' ] )( 'disables the submit button for "%s" until the title is valid', async ( title ) => {
+		const { $panel, forms, restore } = createSubmissionForm();
+		try {
+			forms.showAcceptOptions();
+			for ( let i = 0; i < 200 && !$panel.find( '#newTitle' ).length; i++ ) {
+				await new Promise( ( resolve ) => {
+					setTimeout( resolve, 10 );
+				} );
+			}
+			$panel.find( '#newTitle' ).val( title ).trigger( 'keyup' );
+			expect( $panel.find( '#titleStatus' ).text() ).toBe( 'That is not a valid page title.' );
+			expect( $panel.find( '#afchSubmitForm' ).hasClass( 'disabled' ) ).toBe( true );
+			$panel.find( '#newTitle' ).val( 'Foo' ).trigger( 'keyup' );
+			expect( $panel.find( '#titleStatus' ).text() ).toBe( '' );
+			expect( $panel.find( '#afchSubmitForm' ).hasClass( 'disabled' ) ).toBe( false );
+		} finally {
+			restore();
+		}
+	} );
+} );
