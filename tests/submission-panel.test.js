@@ -638,7 +638,7 @@ describe( 'submission actions', () => {
 			$( '#declineReason' ).val( [ 'adv' ] ).trigger( 'change' );
 			expect( $preview.find( '.afch-spinner' ) ).toHaveLength( 1 );
 			second.resolve( 'Second reason' );
-			expect( $preview.text() ).toBe( 'Second reason' );
+			await waitFor( () => $preview.text() === 'Second reason' );
 			expect( $preview.find( '.afch-spinner' ) ).toHaveLength( 0 );
 		} );
 
