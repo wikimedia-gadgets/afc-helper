@@ -190,17 +190,10 @@
 	};
 
 	AFCH.Text.prototype.removeAfcTemplates = function () {
-		// FIXME: Awful regex to remove the old submission templates
-		// This is bad. It works for most cases but has a hellish time
-		// with some double nested templates or faux nested templates (for
-		// example "{{hi|{ foo}}" -- note the extra bracket). Ideally Parsoid
-		// would just return the raw template text as well (currently
-		// working on a patch for that, actually).
-		this.text = this.text.replace( new RegExp( '\\{\\{\\s*afc submission(?:[^{}]|\\{\\{(?:(?!\\}\\}).)*\\}{2,}?)*?\\}\\}' +
-			// Also remove the AFCH-generated warning message, since if necessary the script will add it again
-			'( <!-- Do not remove this line! -->)?', 'gi' ), '' );
+		// Remove the AFCH-generated warning message, since if necessary the script will add it again
+		this.text = this.text.replace( /\}\} <!-- Do not remove this line! -->/gi, '}}' );
 
-		this.text = AFCH.removeTemplates( this.text, [ 'afc comment' ] );
+		this.text = AFCH.removeTemplates( this.text, [ 'afc submission', 'afc submission/draft', 'afc comment' ] );
 
 		// Remove horizontal rules that were added by AFCH after the comments
 		this.text = this.text.replace( /^----+$/gm, '' );
