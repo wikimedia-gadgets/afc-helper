@@ -540,3 +540,10 @@ describe( 'AFCH.Text.removeAfcTemplates', () => {
 		expect( output ).toBe( expectedOutput );
 	} );
 } );
+
+describe( 'AFCH.Text.removeAfcTemplates with nested templates', () => {
+	it( 'removes the whole template and its warning message', () => {
+		const wikicode = '{{AfC submission|d|reason|3={{tq|see {{tl|foo {{b}}}} ok}}|ts=1}} <!-- Do not remove this line! -->\nLead.';
+		expect( new AFCH.Text( wikicode ).removeAfcTemplates() ).toBe( 'Lead.' );
+	} );
+} );
