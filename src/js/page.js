@@ -127,8 +127,12 @@
 							text = text.replace( /<part>/g, '|' );
 
 							// Expand embedded tags (like <nowiki>)
-							text = text.replace( new RegExp( '<ext><name>(.*?)<\\/name>(?:<attr>.*?<\\/attr>)*' +
-								'<inner>(.*?)<\\/inner><close>(.*?)<\\/close><\\/ext>', 'g' ), '&lt;$1&gt;$2$3' );
+							text = text.replace(
+								/<ext><name>([^<]*)<\/name>(?:<attr>([^<]*)<\/attr>)?(?:<inner>([^<]*)<\/inner>)?(?:<close>([^<]*)<\/close>)?<\/ext>/g,
+								( match, tagName, attributes, inner, close ) => '&lt;' + tagName + ( attributes || '' ) +
+									// Tags without contents are self-closing
+									( inner === undefined ? '/&gt;' : '&gt;' + inner + ( close || '' ) )
+							);
 
 							// Now convert it back to text, removing all the rest of the XML tags
 							return $( text ).text();
