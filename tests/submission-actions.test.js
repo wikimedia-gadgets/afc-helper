@@ -359,3 +359,39 @@ Lead.
 		} );
 	} );
 } );
+
+describe( 'AFCH.SubmissionActions decline counts', () => {
+	function submit( options ) {
+		const originalConsts = AFCH.consts;
+		AFCH.consts = { user: 'Reviewer', actionTags: {} };
+		jest.spyOn( AFCH.userData, 'get' ).mockReturnValue( { bio: 5, undefined: 3 } );
+		const setUserData = jest.spyOn( AFCH.userData, 'set' ).mockImplementation( () => {} );
+		try {
+			new AFCH.SubmissionActions( {
+				$afch: $( '<div>' ),
+				page: { edit: jest.fn(), additionalData: {} },
+				submission: { setStatus: jest.fn(), makeWikicode: () => '', getSubmitter: () => $.Deferred() },
+				prepareForProcessing: jest.fn()
+			} ).handleDecline( $.extend( {
+				afchText: new AFCH.Text( 'Lead.' ),
+				declineReason: [],
+				declineReasonTexts: [],
+				rejectReason: [],
+				rejectReasonTexts: []
+			}, options ) );
+			return setUserData.mock.calls;
+		} finally {
+			AFCH.consts = originalConsts;
+			jest.restoreAllMocks();
+		}
+	}
+
+	it( 'are not changed by a rejection', () => {
+		expect( submit( { declineRejectWrapper: 'reject', rejectReason: [ 'n' ], rejectReasonTexts: [ 'n' ] } ) ).toEqual( [] );
+	} );
+
+	it( 'are updated by a decline', () => {
+		expect( submit( { declineRejectWrapper: 'decline', declineReason: [ 'bio' ], declineReasonTexts: [ 'bio' ] } ) )
+			.toEqual( [ [ 'decline-counts', { bio: 6 } ] ] );
+	} );
+} );
