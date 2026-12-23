@@ -209,13 +209,14 @@
 			 * @param {string} initialText Initial text of the element
 			 * @param {Object} substitutions key-value pairs of strings that should be replaced by something
 			 *                               else. For example, { '$2': mw.user.getUser() }. If not redefined, $1
-			 *                               will be equal to the current page name.
+			 *                               will be equal to the current page name. jQuery objects are inserted as
+			 *                               HTML, and anything else is escaped.
 			 */
 			Element: function ( initialText, substitutions ) {
 				/**
 				 * Replace the status element with new html content
 				 *
-				 * @param {jQuery|string} html Content of the element
+				 * @param {jQuery|string} html Content of the element. Strings are inserted as HTML, so escape any untrusted data.
 				 *                              Can use $1 to represent the page name
 				 */
 				this.update = function ( html ) {
@@ -224,15 +225,8 @@
 						html = AFCH.jQueryToHtml( html );
 					}
 
-					// First run the substutions
-					$.each( this.substitutions, ( key, value ) => {
-						// If we are passed a jQuery object, convert it to regular HTML first
-						if ( value.jquery ) {
-							value = AFCH.jQueryToHtml( value );
-						}
-
-						html = html.replace( key, value );
-					} );
+					// Run the substitutions in a single pass, so that placeholders inside of substituted values (for example, page titles) are never expanded.
+					html = AFCH.substitute( html, this.substitutions, ( value ) => value.jquery ? AFCH.jQueryToHtml( value ) : mw.html.escape( String( value ) ) );
 					// Then update the element
 					this.$element.html( html );
 				};
@@ -292,13 +286,7 @@
 
 				// Perform substitutions if necessary
 				if ( substitutions ) {
-					$.each( substitutions, ( original, replacement ) => {
-						text = text.replace(
-							// Escape the original substitution key, then make it a global regex
-							new RegExp( original.replace( /[-/\\^$*+?.()|[\]{}]/g, '\\$&' ), 'g' ),
-							replacement
-						);
-					} );
+					text = AFCH.substitute( text, substitutions );
 				}
 
 				return text;

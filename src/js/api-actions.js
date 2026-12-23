@@ -7,7 +7,7 @@
 		actions: {
 			failEdit: function ( err, deferred, status ) {
 				deferred.reject( err );
-				status.update( 'Error while saving $1: ' + JSON.stringify( err ) );
+				status.update( 'Error while saving $1: ' + AFCH.errorToHtml( err ) );
 			},
 
 			postEdit: function ( request, options, deferred, status ) {
@@ -93,12 +93,12 @@
 						} else {
 							deferred.reject( data );
 							// FIXME: get detailed error info from API result
-							status.update( 'Error getting $1: ' + JSON.stringify( data ) );
+							status.update( 'Error getting $1: ' + AFCH.errorToHtml( data ) );
 						}
 					} )
 					.fail( ( err ) => {
 						deferred.reject( err );
-						status.update( 'Error getting $1: ' + JSON.stringify( err ) );
+						status.update( 'Error getting $1: ' + AFCH.errorToHtml( err ) );
 					} );
 
 				return deferred;
@@ -276,12 +276,12 @@
 							deferred.resolve( data.move );
 						} else {
 							// FIXME: get detailed error info from API result??
-							status.update( 'Error moving $1 to $2: ' + JSON.stringify( data.error ) );
+							status.update( 'Error moving $1 to $2: ' + AFCH.errorToHtml( data.error ) );
 							deferred.reject( data.error );
 						}
 					} )
 					.fail( ( err ) => {
-						status.update( 'Error moving $1 to $2: ' + JSON.stringify( err ) );
+						status.update( 'Error moving $1 to $2: ' + AFCH.errorToHtml( err ) );
 						deferred.reject( err );
 					} );
 
@@ -475,11 +475,11 @@
 						status.update( 'Patrolled $1' );
 						deferred.resolve( data );
 					} else {
-						status.update( 'Failed to patrol $1: ' + JSON.stringify( data.patrol ) );
+						status.update( 'Failed to patrol $1: ' + AFCH.errorToHtml( data.patrol ) );
 						deferred.reject( data );
 					}
 				} ).fail( ( data ) => {
-					status.update( 'Failed to patrol $1: ' + JSON.stringify( data ) );
+					status.update( 'Failed to patrol $1: ' + AFCH.errorToHtml( data ) );
 					deferred.reject( data );
 				} );
 

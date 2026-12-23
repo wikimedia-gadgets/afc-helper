@@ -12,6 +12,36 @@
 		},
 
 		/**
+		 * Replaces placeholders such as $1 with values, in a single pass. The values are inserted literally: placeholders and special replacement patterns (such as $') inside of them are not expanded.
+		 *
+		 * @param {string} text
+		 * @param {Object} substitutions placeholder => value
+		 * @param {Function} [format=String] converts a value to the string to insert
+		 * @return {string}
+		 */
+		substitute: function ( text, substitutions, format = String ) {
+			// Longest first, so that $1 doesn't match the beginning of $10
+			const keys = Object.keys( substitutions ).sort( ( a, b ) => b.length - a.length );
+
+			if ( !keys.length ) {
+				return text;
+			}
+
+			const placeholderRegex = new RegExp( keys.map( mw.util.escapeRegExp ).join( '|' ), 'g' );
+			return text.replace( placeholderRegex, ( key ) => format( substitutions[ key ] ) );
+		},
+
+		/**
+		 * Formats an API error for display in the status log
+		 *
+		 * @param {Mixed} error
+		 * @return {string} HTML
+		 */
+		errorToHtml: function ( error ) {
+			return mw.html.escape( String( JSON.stringify( error ) ) );
+		},
+
+		/**
 		 * Removes a key from a given object and returns the value of the key
 		 *
 		 * @param {Object} object

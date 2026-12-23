@@ -98,3 +98,82 @@ describe( 'AFCH.Views and AFCH.Viewer', () => {
 		expect( viewer.$element.text() ).toBe( 'First view' );
 	} );
 } );
+
+describe( 'AFCH.msg.get() substitutions', () => {
+	it( 'inserts values literally', () => {
+		AFCH.msg.set( 'coreTestLiteral', '[$1] [$2] [$1]' );
+		expect( AFCH.msg.get( 'coreTestLiteral', { $1: "a$'b$&$2", $2: 'c$1' } ) )
+			.toBe( "[a$'b$&$2] [c$1] [a$'b$&$2]" );
+	} );
+
+	it( 'does not confuse $1 and $10', () => {
+		AFCH.msg.set( 'coreTestTen', '$1 $10' );
+		expect( AFCH.msg.get( 'coreTestTen', { $1: 'one', $10: 'ten' } ) ).toBe( 'one ten' );
+		expect( AFCH.msg.get( 'coreTestTen', {} ) ).toBe( '$1 $10' );
+	} );
+} );
+
+describe( 'AFCH.status.Element', () => {
+	let originalApi, originalPrefs, originalConsts;
+
+	beforeEach( () => {
+		originalApi = AFCH.api;
+		originalPrefs = AFCH.prefs;
+		originalConsts = AFCH.consts;
+		AFCH.prefs = {};
+		AFCH.consts = { pagelink: '/wiki/Draft:Example', tag: 'AFCH' };
+		$( '<div>' ).attr( 'id', 'mw-content-text' ).appendTo( document.body );
+		AFCH.status.init();
+	} );
+
+	afterEach( () => {
+		AFCH.api = originalApi;
+		AFCH.prefs = originalPrefs;
+		AFCH.consts = originalConsts;
+		AFCH.status.$container = false;
+		$( document.body ).empty();
+	} );
+
+	function getAttributeNames() {
+		return $( '#afchStatus a' ).get().map( ( link ) => link.getAttributeNames() );
+	}
+
+	it.each( [
+		"MediaWiki:X$' onmouseover=alert(1) y",
+		'MediaWiki:X$` onmouseover=alert(1) y',
+		'MediaWiki:X$& onmouseover=alert(1) y',
+		'MediaWiki:X$2 onmouseover=alert(1) y'
+	] )( 'does not let a page title add attributes when saving fails: %s', ( title ) => {
+		AFCH.api = { postWithEditToken: () => $.Deferred().reject( 'protectednamespace-interface' ) };
+
+		AFCH.actions.editPage( title, { contents: 'Text' } );
+
+		expect( getAttributeNames() ).toEqual( [ [ 'href', 'id', 'title', 'target' ] ] );
+		expect( $( '#afchStatus' ).text() ).toBe( 'Error while saving ' + title + ': "protectednamespace-interface"' );
+	} );
+
+	it( 'does not expand placeholders in one title with another title', () => {
+		AFCH.api = { postWithEditToken: () => $.Deferred().reject( 'articleexists' ) };
+
+		AFCH.actions.movePage( "Draft:A$2$'", 'B$1$`', 'Reason' );
+
+		expect( getAttributeNames() ).toHaveLength( 2 );
+		expect( $( '#afchStatus' ).text() ).toBe( "Error moving Draft:A$2$' to B$1$`: \"articleexists\"" );
+	} );
+
+	it( 'shows HTML in API errors as plain text', () => {
+		AFCH.api = { postWithEditToken: () => $.Deferred().resolve( { edit: { result: 'Failure', info: '<img src=x>' } } ) };
+
+		AFCH.actions.editPage( 'Example', { contents: 'Text' } );
+
+		expect( $( '#afchStatus img' ) ).toHaveLength( 0 );
+		expect( $( '#afchStatus' ).text() ).toContain( '<img src=x>' );
+	} );
+
+	it( 'inserts jQuery objects as HTML and strings as text', () => {
+		// eslint-disable-next-line no-new
+		new AFCH.status.Element( '$1 $2', { $1: $( '<b>' ).text( 'bold' ), $2: '<i>' } );
+
+		expect( $( '#afchStatus li' ).html() ).toBe( '<b>bold</b> &lt;i&gt;' );
+	} );
+} );
