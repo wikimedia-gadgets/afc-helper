@@ -25,7 +25,8 @@
 				AFCH.actions.editPage( this.rawTitle, options )
 					.done( ( data ) => {
 						deferred.resolve( data );
-					} );
+					} )
+					.fail( deferred.reject );
 
 				return deferred;
 			};
@@ -61,7 +62,7 @@
 
 					// Resolve; it's now safe to request this data
 					deferred.resolve();
-				} );
+				} ).fail( deferred.reject );
 
 				return deferred;
 			};
@@ -77,7 +78,7 @@
 
 				this._revisionApiRequest( usecache ).done( () => {
 					deferred.resolve( pg.pageText );
-				} );
+				} ).fail( deferred.reject );
 
 				return deferred;
 			};
@@ -148,7 +149,7 @@
 					} );
 
 					deferred.resolve( templates );
-				} );
+				} ).fail( deferred.reject );
 
 				return deferred;
 			};
@@ -171,7 +172,7 @@
 						// The api returns mw.Title objects, so we convert them to simple
 						// strings before resolving the deferred.
 						deferred.resolve( categories ? $.map( categories, ( cat ) => cat.getPrefixedText() ) : [] );
-					} );
+					} ).fail( deferred.reject );
 					return deferred;
 				}
 
@@ -187,7 +188,7 @@
 					}
 
 					deferred.resolve( categories );
-				} );
+				} ).fail( deferred.reject );
 
 				return deferred;
 			};
@@ -206,7 +207,7 @@
 
 				this._revisionApiRequest( true ).done( () => {
 					deferred.resolve( pg.additionalData.lastModified );
-				} );
+				} ).fail( deferred.reject );
 
 				return deferred;
 			};
@@ -216,7 +217,7 @@
 
 				this._revisionApiRequest( true ).done( () => {
 					deferred.resolve( pg.additionalData.lastEditor );
-				} );
+				} ).fail( deferred.reject );
 
 				return deferred;
 			};
@@ -239,7 +240,6 @@
 					titles: this.rawTitle
 				};
 
-				// FIXME: Handle failure more gracefully
 				AFCH.api.get( request )
 					.done( ( data ) => {
 						let rev, id = data.query.pageids[ 0 ];
@@ -250,7 +250,8 @@
 						} else {
 							deferred.reject( data );
 						}
-					} );
+					} )
+					.fail( deferred.reject );
 
 				return deferred;
 			};
