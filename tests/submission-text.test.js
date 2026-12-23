@@ -540,3 +540,13 @@ describe( 'AFCH.Text.removeAfcTemplates', () => {
 		expect( output ).toBe( expectedOutput );
 	} );
 } );
+
+describe( 'AFCH.Text.convertExternalLinksToWikilinks with a query string', () => {
+	it.each( [
+		[ '[https://en.wikipedia.org/wiki/Foo?action=history text]', '[https://en.wikipedia.org/wiki/Foo?action=history text]' ],
+		[ '[https://en.wikipedia.org/wiki/Who%3F text]', '[[Who%3F|text]]' ],
+		[ '[https://en.wikipedia.org/wiki/Foo text?]', '[[Foo|text?]]' ]
+	] )( 'converts %s to %s', ( link, expected ) => {
+		expect( new AFCH.Text( '' ).convertExternalLinksToWikilinks( link ) ).toBe( expected );
+	} );
+} );
