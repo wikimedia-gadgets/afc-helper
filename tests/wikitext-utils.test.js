@@ -715,3 +715,45 @@ describe( 'AFCH.removeDuplicateBanners', () => {
 		] );
 	} );
 } );
+
+describe( 'AFCH.convertWikilinksToHTML', () => {
+	function render( wikicode ) {
+		return $( '<div>' ).html( AFCH.convertWikilinksToHTML( wikicode ) );
+	}
+
+	it( 'converts wikilinks and keeps the surrounding text', () => {
+		const $result = render( 'See [[WP:G11]] and [[WP:G12|copyright]], ok' );
+
+		expect( $result.text() ).toBe( 'See WP:G11 and copyright, ok' );
+		expect( $result.find( 'a' ) ).toHaveLength( 2 );
+		expect( $result.find( 'a' ).eq( 1 ).attr( 'title' ) ).toBe( 'WP:G12' );
+	} );
+
+	it( 'converts repeated wikilinks', () => {
+		expect( render( '[[A]] [[A]]' ).find( 'a' ) ).toHaveLength( 2 );
+	} );
+
+	it.each( [
+		'<img src=x onerror=alert(1)>',
+		'<script>alert(1)</script>',
+		'<img src=x [[A]] onerror=alert(1)>',
+		'"quotes" & \'apostrophes\''
+	] )( 'shows HTML outside of wikilinks as plain text: %s', ( wikicode ) => {
+		const $result = render( wikicode );
+
+		expect( $result.text() ).toBe( wikicode.replace( '[[A]]', 'A' ) );
+		expect( $result.find( ':not(a)' ) ).toHaveLength( 0 );
+	} );
+
+	it( 'shows HTML inside of wikilinks as plain text', () => {
+		const $result = render( '[[A"><img src=x>|<img src=x onerror=alert(1)>]]' );
+
+		expect( $result.text() ).toBe( '<img src=x onerror=alert(1)>' );
+		expect( $result.find( 'img' ) ).toHaveLength( 0 );
+	} );
+
+	it( 'returns an empty string when there is no text', () => {
+		expect( AFCH.convertWikilinksToHTML( undefined ) ).toBe( '' );
+		expect( AFCH.convertWikilinksToHTML( '' ) ).toBe( '' );
+	} );
+} );
