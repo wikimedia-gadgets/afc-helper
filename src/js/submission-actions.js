@@ -297,8 +297,9 @@
 				isDecline = data.declineRejectWrapper === 'decline', // true=decline, false=reject
 				notifyUser = isDecline ? data.declineNotifyUser : data.rejectNotifyUser,
 				text = data.afchText,
-				declineReason = data.declineReason[ 0 ],
-				declineReason2 = data.declineReason.length > 1 ? data.declineReason[ 1 ] : null,
+				// The decline options may have been filled in before the reviewer switched to rejecting
+				declineReason = isDecline ? data.declineReason[ 0 ] : undefined,
+				declineReason2 = isDecline && data.declineReason.length > 1 ? data.declineReason[ 1 ] : null,
 				newParams = {
 					decliner: AFCH.consts.user,
 					declinets: '{{subst:REVISIONTIMESTAMP}}'
@@ -341,12 +342,12 @@
 
 			// If a user has entered something in the declineTextfield (for example, a URL or an
 			// associated page), pass that as the third parameter...
-			if ( data.declineTextfield ) {
+			if ( isDecline && data.declineTextfield ) {
 				newParams[ '3' ] = data.declineTextfield;
 			}
 
 			// ...and do the same with the second decline text field
-			if ( data.declineTextfield2 ) {
+			if ( isDecline && data.declineTextfield2 ) {
 				newParams.details2 = data.declineTextfield2;
 			}
 
@@ -500,7 +501,7 @@
 					submitter: submitter
 				} );
 
-				if ( data.csdSubmission ) {
+				if ( isDecline && data.csdSubmission ) {
 					AFCH.actions.logCSD( {
 						title: afchPage.rawTitle,
 						reason: declineReason === 'cv' ? '[[WP:G12]] ({{tl|db-copyvio}})' :

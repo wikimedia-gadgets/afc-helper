@@ -710,7 +710,7 @@ describe( 'submission actions', () => {
 			$( '#csdSubmission' ).prop( 'checked', true );
 			$( '#afchSubmitForm' ).trigger( 'click' );
 
-			await waitFor( () => AFCH.actions.logCSD.mock.calls.length );
+			await waitFor( () => AFCH.actions.logAfc.mock.calls.length );
 			if ( notify ) {
 				await waitFor( () => editPage.mock.calls.length === 2 );
 			} else {
@@ -725,9 +725,13 @@ describe( 'submission actions', () => {
 				expect( editPage.mock.calls[ 1 ][ 1 ].contents ).toContain( action === 'decline' ? 'Afc decline' : 'Afc reject' );
 				expect( editPage.mock.calls[ 1 ][ 1 ].contents.includes( 'Teahouse/AfC invitation' ) ).toBe( action === 'decline' );
 			}
-			expect( AFCH.actions.logCSD ).toHaveBeenCalledWith( expect.objectContaining( {
-				usersNotified: notify ? [ 'Author' ] : []
-			} ) );
+			if ( action === 'decline' ) {
+				expect( AFCH.actions.logCSD ).toHaveBeenCalledWith( expect.objectContaining( {
+					usersNotified: notify ? [ 'Author' ] : []
+				} ) );
+			} else {
+				expect( AFCH.actions.logCSD ).not.toHaveBeenCalled();
+			}
 		} );
 	} );
 
