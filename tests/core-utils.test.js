@@ -38,3 +38,15 @@ describe( 'AFCH.getFormValues', () => {
 		} );
 	} );
 } );
+
+describe( 'AFCH.parseForTimestamp', () => {
+	afterEach( () => {
+		jest.useRealTimers();
+	} );
+
+	it.each( [ '2026-12-31T12:00:00Z', '2026-12-15T12:00:00Z' ] )( 'parses a date in a shorter month when today is %s', ( today ) => {
+		jest.useFakeTimers( 'modern' ).setSystemTime( new Date( today ) );
+		expect( AFCH.parseForTimestamp( 'Comment. 10:05, 5 February 2026 (UTC)', true ) ).toBe( 20260205100500 );
+		expect( AFCH.parseForTimestamp( '10:05, 5 February 2026 (UTC)' ).toISOString() ).toBe( '2026-02-05T10:05:00.000Z' );
+	} );
+} );
