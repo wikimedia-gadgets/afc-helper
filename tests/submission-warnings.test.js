@@ -93,3 +93,41 @@ describe( 'AFCH.getSubmissionWarnings', () => {
 		expect( warnings.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'AFCH.getSubmissionWarnings when a check fails', () => {
+	let originalApi, originalConsts;
+
+	beforeEach( () => {
+		originalApi = AFCH.api;
+		originalConsts = AFCH.consts;
+		AFCH.consts = { pagename: 'Draft:Example', user: 'Reviewer' };
+		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		jest.restoreAllMocks();
+		AFCH.api = originalApi;
+		AFCH.consts = originalConsts;
+	} );
+
+	it.each( [ 'copyvio', 'logevents', 'submitter' ] )( 'still shows the other warnings if the %s request fails', async ( failedCheck ) => {
+		const respond = ( check, response ) => check === failedCheck ? $.Deferred().reject( 'error' ) : $.Deferred().resolve( response );
+		AFCH.api = {
+			get: ( request ) => {
+				if ( request.action === 'pagetriagelist' ) {
+					return respond( 'copyvio', { pagetriagelist: { pages: [] } } );
+				}
+				return respond( request.list, { query: { logevents: [], blocks: [] } } );
+			}
+		};
+		const warnings = await new Promise( ( resolve ) => {
+			AFCH.getSubmissionWarnings( {
+				page: { getText: () => $.Deferred().resolve( '<ref>Unclosed {{reflist}}' ) },
+				submission: { shortTitle: 'Example', params: {}, getSubmitter: () => respond( 'submitter', 'Author' ) },
+				views: {},
+				onUnmark: jest.fn()
+			} ).done( resolve );
+		} );
+		expect( warnings.map( ( $warning ) => $warning.text() ).join() ).toContain( 'unclosed <ref> tags' );
+	} );
+} );
