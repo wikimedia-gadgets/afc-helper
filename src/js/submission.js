@@ -94,7 +94,7 @@
 			commentTemplates = [];
 
 		$.each( templates, ( _, template ) => {
-			const name = template.target.toLowerCase();
+			const name = template.target.trim().toLowerCase();
 			if ( name === 'afc submission' || name === 'afc submission/draft' ) {
 				submissionTemplates.push( {
 					status: ( AFCH.getAndDelete( template.params, '1' ) || '' ).toLowerCase(),
