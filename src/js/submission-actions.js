@@ -4,14 +4,12 @@
 	 * Creates action handlers for a submission review panel.
 	 *
 	 * @param {Object} dependencies
-	 * @param {jQuery} dependencies.$afch Review panel element
 	 * @param {AFCH.Page} dependencies.page Submission page
 	 * @param {AFCH.Submission} dependencies.submission Parsed submission
 	 * @param {Function} dependencies.prepareForProcessing
 	 * @constructor
 	 */
 	AFCH.SubmissionActions = function ( dependencies ) {
-		const $afch = dependencies.$afch;
 		const afchPage = dependencies.page;
 		const afchSubmission = dependencies.submission;
 		const prepareForProcessing = dependencies.prepareForProcessing;
@@ -201,7 +199,7 @@
 
 					// Patrol the new page if desired
 					if ( data.patrolPage ) {
-						$patrolLink = $afch.find( '.patrollink' );
+						$patrolLink = $( '.patrollink' );
 						if ( $patrolLink.length ) {
 							AFCH.actions.patrolRcid(
 								mw.util.getParamValue( 'rcid', $patrolLink.find( 'a' ).attr( 'href' ) ),
