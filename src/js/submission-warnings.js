@@ -49,7 +49,7 @@
 			const deferred = $.Deferred();
 
 			afchPage.getText( false ).done( ( text ) => {
-				const refBeginRe = /<\s*ref.*?\s*>/ig,
+				const refBeginRe = /<\s*ref\b.*?\s*>/ig,
 					// If the ref is closed already, we don't want it
 					// (returning true keeps the item, false removes it)
 					refBeginMatches = $.grep( text.match( refBeginRe ) || [], ( ref ) => ref.indexOf( '/>', ref.length - 2 ) === -1 ),
@@ -94,7 +94,9 @@
 
 				// <ref> after {{reflist}}
 				if ( hasReflist ) {
-					if ( refBeginRe.test( text.substring( reflistRe.lastIndex ) ) ) {
+					// If the list is a <references> block, skip the references that are defined inside of it
+					const textAfterReflist = text.substring( reflistRe.lastIndex ).replace( /^(?:(?!<\s*references\b)[\s\S])*?<\/\s*references\s*>/i, '' );
+					if ( refBeginRe.test( textAfterReflist ) ) {
 						addWarning( 'Not all of the <ref> tags are before the references list. You may not see all references.' );
 					}
 				}

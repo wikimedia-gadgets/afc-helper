@@ -93,3 +93,48 @@ describe( 'AFCH.getSubmissionWarnings', () => {
 		expect( warnings.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'AFCH.getSubmissionWarnings with a <references> block', () => {
+	let originalApi, originalConsts;
+
+	beforeEach( () => {
+		originalApi = AFCH.api;
+		originalConsts = AFCH.consts;
+		AFCH.consts = { pagename: 'Draft:Example', user: 'Reviewer' };
+		AFCH.api = {
+			get: ( request ) => $.Deferred().resolve( request.action === 'pagetriagelist' ?
+				{ pagetriagelist: { pages: [] } } : { query: { logevents: [], blocks: [] } } )
+		};
+	} );
+
+	afterEach( () => {
+		AFCH.api = originalApi;
+		AFCH.consts = originalConsts;
+	} );
+
+	async function getWarningText( wikicode ) {
+		const warnings = await new Promise( ( resolve ) => {
+			AFCH.getSubmissionWarnings( {
+				page: { getText: () => $.Deferred().resolve( wikicode ) },
+				submission: { shortTitle: 'Example', params: {}, getSubmitter: () => $.Deferred().resolve( 'Author' ) },
+				views: {},
+				onUnmark: () => {}
+			} ).done( resolve );
+		} );
+		return warnings.map( ( $warning ) => $warning.text() ).join( '\n' );
+	}
+
+	const references = '<references>\n<ref name="a">Source</ref>\n</references>';
+
+	it( 'does not warn about references that are defined inside of it', async () => {
+		expect( await getWarningText( 'Text<ref name="a" />\n' + references ) ).toBe( '' );
+	} );
+
+	it.each( [
+		[ 'unclosed references', 'Text<ref>Source\n' + references, 'unclosed <ref> tags' ],
+		[ 'references after it', references + '\nText<ref>Source</ref>', 'Not all of the <ref> tags are before the references list' ],
+		[ 'references after {{reflist}}', '{{reflist}}\nText<ref>Source</ref>', 'Not all of the <ref> tags are before the references list' ]
+	] )( 'still warns about %s', async ( name, wikicode, expected ) => {
+		expect( await getWarningText( wikicode ) ).toContain( expected );
+	} );
+} );
