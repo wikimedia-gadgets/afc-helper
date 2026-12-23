@@ -213,3 +213,24 @@ describe( 'AFCH.Page', () => {
 		expect( page.getTalkPage() ).toBe( page );
 	} );
 } );
+
+describe( 'AFCH.Page.getCategories with the API', () => {
+	it.each( [
+		[ { categories: [ { ns: 14, title: 'Category:A' }, { ns: 14, title: 'Category:B' } ] }, [ 'Category:A', 'Category:B' ] ],
+		[ { missing: true }, [] ]
+	] )( 'requests all categories, for the page %j', ( page, expected ) => {
+		const originalApi = AFCH.api;
+		AFCH.api = {
+			get: jest.fn( () => $.Deferred().resolve( { query: { pages: [ page ] } } ) ),
+			getCategories: () => $.Deferred().resolve( false )
+		};
+		const onResult = jest.fn();
+		try {
+			new AFCH.Page( 'User talk:Example' ).getCategories( true ).done( onResult );
+			expect( onResult ).toHaveBeenCalledWith( expected );
+			expect( AFCH.api.get ).toHaveBeenCalledWith( expect.objectContaining( { titles: 'User talk:Example', cllimit: 'max' } ) );
+		} finally {
+			AFCH.api = originalApi;
+		}
+	} );
+} );
