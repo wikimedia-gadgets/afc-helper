@@ -332,3 +332,24 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms decline reason preview', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it( 'shows every reason when the selection changes while the preview is open', () => {
+		const { $panel, forms, restore } = createSubmissionForm();
+		try {
+			jest.spyOn( AFCH, 'getReason' ).mockImplementation( ( code ) => $.Deferred().resolve( 'Preview of ' + code ) );
+			forms.showDeclineOptions();
+			$panel.find( '#declineReason' ).val( [ 'bio' ] ).trigger( 'change' );
+			$panel.find( '#previewTrigger' ).trigger( 'click' );
+			expect( $panel.find( '#previewContainer' ).html() ).toBe( 'Preview of bio' );
+			$panel.find( '#declineReason' ).val( [ 'bio', 'v' ] ).trigger( 'change' );
+			expect( $panel.find( '#previewContainer' ).html() ).toBe( 'Preview of bio<hr>Preview of v' );
+			$panel.find( '#declineReason' ).val( [] ).trigger( 'change' );
+			expect( $panel.find( '#previewContainer' ).html() ).toBe( '' );
+		} finally {
+			restore();
+		}
+	} );
+} );

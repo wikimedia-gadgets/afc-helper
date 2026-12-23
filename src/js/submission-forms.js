@@ -552,6 +552,13 @@
 					$wrapper.removeClass( 'hidden' );
 				}
 
+				function showReasonPreview( reasons ) {
+					const $container = $( '#previewContainer' ).empty().append( AFCH.createSpinner() );
+					$.when( ...reasons.map( ( reason ) => AFCH.getReason( reason ) ) ).done( ( ...previews ) => {
+						$container.html( previews.join( '<hr />' ) );
+					} );
+				}
+
 				// Copy most-used options to top of decline dropdown
 
 				declineCounts = AFCH.userData.get( 'decline-counts', false );
@@ -687,10 +694,7 @@
 
 					// If the user wants a preview, show it
 					if ( $( '#previewTrigger' ).text() == '(hide preview)' ) {
-						$( '#previewContainer' ).empty().append( AFCH.createSpinner() );
-						AFCH.getReason( reason ).done( ( html ) => {
-							$( '#previewContainer' ).html( html );
-						} );
+						showReasonPreview( reason );
 					}
 
 					// If a reason has been specified, show the textarea, notify
@@ -723,13 +727,7 @@
 				$afch.find( '#previewTrigger' ).on( 'click', function () {
 					const reason = $afch.find( '#declineReason' ).val();
 					if ( this.textContent == '(preview)' && reason ) {
-						$( '#previewContainer' ).empty().append( AFCH.createSpinner() );
-						const reasonDeferreds = reason.map( AFCH.getReason );
-						$.when.apply( $, reasonDeferreds ).then( function () {
-							$( '#previewContainer' )
-								.html( Array.prototype.slice.call( arguments )
-									.join( '<hr />' ) );
-						} );
+						showReasonPreview( reason );
 						this.textContent = '(hide preview)';
 					} else {
 						$( '#previewContainer' ).empty();
