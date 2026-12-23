@@ -167,6 +167,11 @@
 		const linkRegex = /\[{1,2}(?:https?:)?\/\/(?:en.wikipedia.org\/wiki|enwp.org)\/([^\s|\][]+)(?:\s|\|)?((?:\[\[[^[\]]*\]\]|[^\][])*)\]{1,2}/ig;
 
 		return text.replace( linkRegex, ( match, encodedTitle, encodedDisplayTitle ) => {
+			// Wikilinks can't have a query string. Question marks in titles are encoded as %3F.
+			if ( encodedTitle.includes( '?' ) ) {
+				return match;
+			}
+
 			const title = AFCH.decodeUrlText( encodedTitle ),
 				displayTitle = AFCH.decodeUrlText( encodedDisplayTitle );
 
