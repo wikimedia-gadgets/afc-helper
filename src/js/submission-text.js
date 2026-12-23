@@ -147,7 +147,7 @@
 		text = text.replace( /\s*(<\s*ref(?:\s*(?:name\s*=|group\s*=)+)?\s*(?=\S).*\/>|<\s*ref[^/]*>(?:<[^<>]*>|[^><])*<\/\s*ref\s*>)[ \t]*([.!?,;:])+$/gim, '$2$1' );
 
 		// Replace {{http://example.com/foo}} with "* http://example.com/foo" (common newbie error)
-		text = text.replace( /\n\{\{(http[s]?|ftp[s]?|irc|gopher|telnet):\/\/(.*?)\}\}/gi, '\n* $1://$3' );
+		text = text.replace( /\n\{\{(http[s]?|ftp[s]?|irc|gopher|telnet):\/\/([^{}\n]*)\}\}/gi, '\n* $1://$2' );
 
 		text = this.convertExternalLinksToWikilinks( text );
 
