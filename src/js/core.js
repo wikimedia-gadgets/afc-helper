@@ -197,10 +197,31 @@
 			 *                             status container should be prepended
 			 */
 			init: function ( location ) {
+				AFCH.status.hasFailed = false;
 				AFCH.status.$container = $( '<div>' )
 					.attr( 'id', 'afchStatus' )
 					.addClass( 'afchStatus' )
 					.prependTo( location || '#mw-content-text' );
+			},
+
+			/**
+			 * Whether an edit or move has failed since the last init()
+			 */
+			hasFailed: false,
+
+			/**
+			 * Records that an edit or move failed. The promise for a request can be rejected after ajaxStop, so also update the final message if it is already visible.
+			 */
+			markAsFailed: function () {
+				AFCH.status.hasFailed = true;
+				$( '#afchFinishedText' ).text( AFCH.status.getFinishedText() );
+			},
+
+			/**
+			 * @return {string} message to show when all requests are complete
+			 */
+			getFinishedText: function () {
+				return AFCH.status.hasFailed ? 'Finished with errors' : 'Done';
 			},
 
 			/**

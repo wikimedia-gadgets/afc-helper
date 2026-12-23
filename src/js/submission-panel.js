@@ -341,8 +341,9 @@
 	function setupAjaxStopHandler() {
 		$( document ).on( 'ajaxStop', () => {
 			$afch.find( '#afchSubmitForm' )
-				.text( 'Done' )
+				.empty()
 				.append(
+					$( '<span>' ).attr( 'id', 'afchFinishedText' ).text( AFCH.status.getFinishedText() ),
 					' ',
 					$( '<a>' )
 						.attr( 'id', 'reloadLink' )
