@@ -716,6 +716,16 @@ describe( 'AFCH.removeDuplicateBanners', () => {
 	} );
 } );
 
+describe( 'AFCH.decodeUrlText', () => {
+	it.each( [
+		[ 'Caf%C3%A9_au_lait', 'Café au lait' ],
+		[ '100%_A', '100% A' ],
+		[ '', '' ]
+	] )( 'decodes "%s" to "%s"', ( encodedText, expected ) => {
+		expect( AFCH.decodeUrlText( encodedText ) ).toBe( expected );
+	} );
+} );
+
 describe( 'AFCH.convertWikilinksToHTML', () => {
 	function render( wikicode ) {
 		return $( '<div>' ).html( AFCH.convertWikilinksToHTML( wikicode ) );

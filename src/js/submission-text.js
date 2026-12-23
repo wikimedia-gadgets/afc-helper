@@ -35,7 +35,14 @@
 		return this.text;
 	};
 
-	// The regexes in cleanUp() and removeAfcTemplates() run on wikitext that anyone can edit. Avoid adjacent or nested quantifiers that can match the same characters (for example, /\s*.*\s*/ or /(a*)*/), because crafted wikitext can then make them take forever.
+	/**
+	 * Cleans up the wikitext of a submission.
+	 *
+	 * The regexes here and in removeAfcTemplates() run on wikitext that anyone can edit. Avoid adjacent or nested quantifiers that can match the same characters (for example, a repeated group that contains another repetition), because crafted wikitext can then make them take forever.
+	 *
+	 * @param {boolean} [isAccept] true if the submission is being accepted
+	 * @return {string} Updated wikitext
+	 */
 	AFCH.Text.prototype.cleanUp = function ( isAccept ) {
 		let text = this.text;
 		const commentsToRemove = [
@@ -159,18 +166,9 @@
 	AFCH.Text.prototype.convertExternalLinksToWikilinks = function ( text ) {
 		const linkRegex = /\[{1,2}(?:https?:)?\/\/(?:en.wikipedia.org\/wiki|enwp.org)\/([^\s|\][]+)(?:\s|\|)?((?:\[\[[^[\]]*\]\]|[^\][])*)\]{1,2}/ig;
 
-		function decode( encoded ) {
-			try {
-				encoded = decodeURI( encoded );
-			} catch ( e ) {
-				// Not valid percent-encoding, for example "100%". Use it as is.
-			}
-			return encoded.replace( /_/g, ' ' );
-		}
-
 		return text.replace( linkRegex, ( match, encodedTitle, encodedDisplayTitle ) => {
-			const title = decode( encodedTitle ),
-				displayTitle = decode( encodedDisplayTitle );
+			const title = AFCH.decodeUrlText( encodedTitle ),
+				displayTitle = AFCH.decodeUrlText( encodedDisplayTitle );
 
 			// Don't include the displayTitle if it is equal to the title
 			if ( displayTitle && title !== displayTitle ) {
