@@ -332,3 +332,24 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms copyright permission warning', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it.each( [
+		[ '{{Ticket confirmation|id=1}}', true ],
+		[ '{{ticket_confirmation\n|id=1}}', true ],
+		[ '{{ConfirmationOTRS|id=1}}', true ],
+		[ '{{OTRS confirmation}}', true ],
+		[ '{{Talk header}}', false ]
+	] )( 'checks a talk page with %s', ( talkText, hasWarning ) => {
+		const { $panel, forms, restore } = createSubmissionForm( { talkText: talkText } );
+		try {
+			forms.showDeclineOptions();
+			$panel.find( '#declineReason' ).val( [ 'cv' ] ).trigger( 'change' );
+			expect( $panel.find( '.warnings' ).length > 0 ).toBe( hasWarning );
+		} finally {
+			restore();
+		}
+	} );
+} );

@@ -628,9 +628,9 @@
 									}
 								} );
 
-								// Check if there's an OTRS notice
+								// Check if there's a VRT (formerly OTRS) notice: {{Ticket confirmation}} or one of its redirects
 								new AFCH.Page( 'Draft talk:' + afchSubmission.shortTitle ).getText( /* usecache */ false ).done( ( text ) => {
-									if ( /ConfirmationOTRS/.test( text ) ) {
+									if ( /\{\{\s*(?:Ticket[ _]confirmation|ConfirmationOTRS|OTRS[ _]confirmation)\s*[|}]/i.test( text ) ) {
 										$afch.find( '#declineInputWrapper' ).append(
 											$( '<div>' )
 												.addClass( 'warnings' )
@@ -638,7 +638,7 @@
 													'max-width': '50%',
 													margin: '0px auto'
 												} )
-												.text( 'This draft has an OTRS template on the talk page. Verify that the copyright violation isn\'t covered by the template before marking this draft as a copyright violation.' ) );
+												.text( 'This draft has a VRT permission template on the talk page. Verify that the copyright violation isn\'t covered by the template before marking this draft as a copyright violation.' ) );
 									}
 								} );
 							},
