@@ -540,3 +540,26 @@ describe( 'AFCH.Text.removeAfcTemplates', () => {
 		expect( output ).toBe( expectedOutput );
 	} );
 } );
+
+describe( 'AFCH.Text.removeAfcTemplates with horizontal rules', () => {
+	it( 'keeps horizontal rules that are part of the draft', () => {
+		const wikicode = 'Lead.\n\n----\n\nMore text.';
+		expect( new AFCH.Text( wikicode ).removeAfcTemplates() ).toBe( wikicode );
+	} );
+
+	it( 'removes the horizontal rule after the comments', () => {
+		const wikicode = '{{AfC submission|d}}\n\n{{AfC comment|1=One}}\n\n{{AfC comment|1=Two}}\n\n----\n\nLead.\n----\nMore text.';
+		expect( new AFCH.Text( wikicode ).removeAfcTemplates() ).toBe( 'Lead.\n----\nMore text.' );
+	} );
+
+	it( 'does not add another horizontal rule on every update', () => {
+		const submission = new AFCH.Submission( new AFCH.Page( 'Test' ) );
+		submission.loadDataFromTemplates( [ { target: 'AfC comment', params: { 1: 'One' } } ] );
+		const text = new AFCH.Text( 'Lead.' );
+		text.updateAfcTemplates( submission.makeWikicode() );
+		const once = text.get();
+		text.updateAfcTemplates( submission.makeWikicode() );
+		expect( text.get() ).toBe( once );
+		expect( once.match( /----/g ) ).toHaveLength( 1 );
+	} );
+} );
