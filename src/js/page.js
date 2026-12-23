@@ -167,10 +167,15 @@
 					text = this.pageText;
 
 				if ( useApi ) {
-					AFCH.api.getCategories( this.title ).done( ( categories ) => {
-						// The api returns mw.Title objects, so we convert them to simple
-						// strings before resolving the deferred.
-						deferred.resolve( categories ? $.map( categories, ( cat ) => cat.getPrefixedText() ) : [] );
+					// Don't use mw.Api#getCategories, because it only returns the first 10 categories
+					AFCH.api.get( {
+						action: 'query',
+						prop: 'categories',
+						titles: this.rawTitle,
+						cllimit: 'max',
+						formatversion: 2
+					} ).done( ( data ) => {
+						deferred.resolve( ( data.query.pages[ 0 ].categories || [] ).map( ( category ) => category.title ) );
 					} );
 					return deferred;
 				}
