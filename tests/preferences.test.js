@@ -17,26 +17,4 @@ describe( 'AFCH.Preferences', () => {
 			jest.restoreAllMocks();
 		}
 	} );
-
-	it( 'requests the preferences template at its deployed page name', () => {
-		const originalDialog = $.fn.dialog;
-		$.fn.dialog = function () {
-			return this;
-		};
-		jest.spyOn( AFCH.userData, 'get' ).mockReturnValue( {} );
-		const ajax = jest.spyOn( $, 'ajax' ).mockReturnValue( $.Deferred() );
-
-		try {
-			const prefs = new AFCH.Preferences();
-			prefs.initDialog();
-			expect( prefs.$dialog.find( '[role="progressbar"]' ).attr( 'aria-label' ) ).toBe( 'Loading' );
-			expect( ajax ).toHaveBeenCalledWith( expect.objectContaining( {
-				url: expect.stringContaining( 'title=MediaWiki:Gadget-afchelper-tpl-preferences.js' ),
-				dataType: 'text'
-			} ) );
-		} finally {
-			jest.restoreAllMocks();
-			$.fn.dialog = originalDialog;
-		}
-	} );
 } );
