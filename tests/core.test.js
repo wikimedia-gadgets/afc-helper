@@ -26,6 +26,42 @@ describe( 'AFCH.msg', () => {
 	} );
 } );
 
+describe( 'AFCH.userData.set', () => {
+	const originalApi = AFCH.api;
+	const key = 'userjs-afch-test';
+	let request;
+
+	beforeEach( () => {
+		request = $.Deferred();
+		AFCH.api = { postWithEditToken: jest.fn().mockReturnValue( request ) };
+		window.localStorage.setItem( key, JSON.stringify( 'previous' ) );
+	} );
+
+	afterEach( () => {
+		AFCH.api = originalApi;
+		delete AFCH.userData._optsCache[ key ];
+		window.localStorage.removeItem( key );
+	} );
+
+	it( 'updates both caches only after the API confirms the save', () => {
+		AFCH.userData.set( 'test', 'updated' );
+		expect( AFCH.userData.get( 'test' ) ).toBe( 'previous' );
+		request.resolve();
+		expect( window.localStorage.getItem( key ) ).toBe( JSON.stringify( 'updated' ) );
+		window.localStorage.removeItem( key );
+		expect( AFCH.userData.get( 'test' ) ).toBe( 'updated' );
+	} );
+
+	it( 'propagates API errors and keeps the last saved value', () => {
+		const fail = jest.fn();
+		AFCH.userData.set( 'test', 'updated' ).fail( fail );
+		request.reject( 'failed' );
+		expect( fail ).toHaveBeenCalledWith( 'failed' );
+		expect( AFCH.userData.get( 'test' ) ).toBe( 'previous' );
+		expect( window.localStorage.getItem( key ) ).toBe( JSON.stringify( 'previous' ) );
+	} );
+} );
+
 describe( 'AFCH.Views and AFCH.Viewer', () => {
 	it( 'loads and renders named templates with data', () => {
 		const views = new AFCH.Views(

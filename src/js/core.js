@@ -357,33 +357,23 @@
 			 *
 			 * @param {string} key
 			 * @param {Mixed} value
-			 * @return {jQuery.Deferred} success
+			 * @return {jQuery.Promise} Options API request
 			 */
 			set: function ( key, value ) {
-				const deferred = $.Deferred(),
-					fullKey = AFCH.userData._prefix + key,
+				const fullKey = this._prefix + key,
 					fullValue = JSON.stringify( value );
 
-				// Update cache so AFCH.userData.get() will have updated
-				// information if the page isn't reloaded first. If for
-				// some reason the post fails...oh well...
-				AFCH.userData._optsCache[ fullKey ] = fullValue;
-
-				// Also update localStorage cache for more redundancy.
-				// See note in AFCH.userData docs for why this is necessary.
-				if ( window.localStorage ) {
-					window.localStorage[ fullKey ] = fullValue;
-				}
-
-				AFCH.api.postWithEditToken( {
+				return AFCH.api.postWithEditToken( {
 					action: 'options',
 					optionname: fullKey,
 					optionvalue: fullValue
-				} ).done( ( data ) => {
-					deferred.resolve( data );
+				} ).done( () => {
+					// Only cache confirmed changes so failed saves don't survive a reload.
+					this._optsCache[ fullKey ] = fullValue;
+					if ( window.localStorage ) {
+						window.localStorage[ fullKey ] = fullValue;
+					}
 				} );
-
-				return deferred;
 			},
 
 			/**
