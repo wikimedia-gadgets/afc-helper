@@ -194,7 +194,8 @@ describe( 'AFCH.SubmissionForms', () => {
 				page: {
 					getText: () => $.Deferred().resolve( pageText ),
 					getCategories: () => $.Deferred().resolve( [ 'Zebra', 'apple' ] ),
-					getShortDescription: () => $.Deferred().resolve( '' )
+					getShortDescription: () => $.Deferred().resolve( '' ),
+					getTalkPage: () => new AFCH.Page()
 				},
 				submission: { shortTitle: 'Example' },
 				loadView: loadView
@@ -263,7 +264,8 @@ describe( 'AFCH.SubmissionForms', () => {
 				page: {
 					getText: () => $.Deferred().resolve( pageText ),
 					getCategories: () => $.Deferred().resolve( [] ),
-					getShortDescription: () => $.Deferred().resolve( '' )
+					getShortDescription: () => $.Deferred().resolve( '' ),
+					getTalkPage: () => new AFCH.Page()
 				},
 				submission: { shortTitle: 'Jane Example' },
 				loadView: loadView
@@ -330,5 +332,32 @@ describe( 'AFCH.SubmissionForms', () => {
 			afchText: expect.any( AFCH.Text ),
 			commentExtra: 'test value'
 		} ) );
+	} );
+} );
+
+describe( 'AFCH.SubmissionForms talk page', () => {
+	it( 'reads the talk page of a userspace draft', () => {
+		const requestedPages = [];
+		const getPageText = jest.spyOn( AFCH.actions, 'getPageText' ).mockImplementation( ( title ) => {
+			requestedPages.push( title );
+			return $.Deferred();
+		} );
+		jest.spyOn( mw.storage, 'getObject' ).mockReturnValue( [] );
+		const page = new AFCH.Page( 'User:Example/Foo' );
+		page.getShortDescription = () => $.Deferred();
+
+		try {
+			new AFCH.SubmissionForms( {
+				$afch: $( '<div>' ),
+				page: page,
+				submission: new AFCH.Submission( page ),
+				loadView: jest.fn()
+			} ).showAcceptOptions();
+			expect( requestedPages ).toContain( 'User talk:Example/Foo' );
+			expect( requestedPages ).not.toContain( 'Draft talk:Foo' );
+		} finally {
+			getPageText.mockRestore();
+			jest.restoreAllMocks();
+		}
 	} );
 } );
