@@ -332,3 +332,28 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms talk page of the new title', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it.each( [
+		[ 'Foo', 'Talk:Foo' ],
+		[ 'Template:Foo', 'Template talk:Foo' ]
+	] )( 'for %s, checks %s', async ( title, talkTitle ) => {
+		const apiGet = jest.fn( () => $.Deferred() );
+		const { $panel, forms, restore } = createSubmissionForm( { apiGet: apiGet } );
+		try {
+			forms.showAcceptOptions();
+			for ( let i = 0; i < 200 && !$panel.find( '#newTitle' ).length; i++ ) {
+				await new Promise( ( resolve ) => {
+					setTimeout( resolve, 10 );
+				} );
+			}
+			apiGet.mockClear();
+			$panel.find( '#newTitle' ).val( title ).trigger( 'keyup' );
+			expect( apiGet.mock.calls.map( ( call ) => call[ 0 ].titles ) ).toContain( talkTitle );
+		} finally {
+			restore();
+		}
+	} );
+} );

@@ -407,7 +407,7 @@
 
 						AFCH.api.get( {
 							action: 'query',
-							titles: 'Talk:' + page.rawTitle
+							titles: page.getTalkPage().rawTitle
 						} ).done( ( data ) => {
 							// Ignore responses for a title the user has since changed
 							if ( $field.val() !== value ) {
