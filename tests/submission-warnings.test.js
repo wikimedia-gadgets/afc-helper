@@ -48,10 +48,10 @@ describe( 'AFCH.getSubmissionWarnings', () => {
 		AFCH.consts = originalConsts;
 	} );
 
-	function getWarnings( onUnmark ) {
+	function getWarnings( onUnmark, wikicode = '' ) {
 		return new Promise( ( resolve ) => {
 			AFCH.getSubmissionWarnings( {
-				page: { getText: () => $.Deferred().resolve( '' ) },
+				page: { getText: () => $.Deferred().resolve( wikicode ) },
 				submission: submission,
 				views: { renderView: jest.fn() },
 				onUnmark: onUnmark
@@ -80,5 +80,16 @@ describe( 'AFCH.getSubmissionWarnings', () => {
 
 		expect( $( warnings[ 0 ] ).text() )
 			.toContain( 'Submitter Author was blocked by Admin with an expiry time of infinity. Reason: Test block' );
+	} );
+
+	it( 'quickly handles HTML comments with many line breaks', async () => {
+		const start = Date.now();
+		await getWarnings( jest.fn(), ( '<!--' + '\n\nx'.repeat( 9 ) + '\n\n-->' ).repeat( 200 ) );
+		expect( Date.now() - start ).toBeLessThan( 2000 );
+	} );
+
+	it( 'still resolves when a link has invalid percent-encoding', async () => {
+		const warnings = await getWarnings( jest.fn(), '[https://en.wikipedia.org/wiki/100% A]' );
+		expect( warnings.length ).toBeGreaterThan( 0 );
 	} );
 } );

@@ -462,6 +462,43 @@ describe( 'AFCH.Text.cleanUp - isAccept = false', () => {
 	} );
 } );
 
+describe( 'AFCH.Text with crafted wikitext', () => {
+	// Before these regexes were fixed, each of these took from several seconds to practically forever.
+	it.each( [
+		[ 'categories in an HTML comment', '<!-- ' + '[[Category:A]]'.repeat( 200 ) + ' x -->' ],
+		[ 'categories in {{Draftcat}}', '{{Draftcat|' + '[[Category:A]] '.repeat( 200 ) + 'x}}' ],
+		[ 'spaces in an unclosed <ref>', '<ref' + ' '.repeat( 2000 ) ],
+		[ 'spaces in an unclosed <ref> after </ref>', '</ref><ref' + ' '.repeat( 2000 ) ],
+		[ 'an unclosed {{AfC submission}}', '{{AfC submission|' + 'a'.repeat( 2000 ) + '{' ]
+	] )( 'quickly handles %s', ( name, wikicode ) => {
+		const start = Date.now();
+		new AFCH.Text( wikicode ).cleanUp( true );
+		new AFCH.Text( wikicode ).cleanUp( false );
+		new AFCH.Text( wikicode ).removeAfcTemplates();
+		expect( Date.now() - start ).toBeLessThan( 2000 );
+	} );
+
+	it( 'unwraps categories that are separated by text', () => {
+		expect( new AFCH.Text( '{{Draftcat|[[Category:A]], [[Category:B]]}}' ).cleanUp( true ) ).toBe( '[[Category:A]], [[Category:B]]' );
+		expect( new AFCH.Text( '<!-- [[Category:A]], [[Category:B]] -->' ).cleanUp( true ) ).toBe( '[[Category:A]], [[Category:B]] ' );
+	} );
+
+	it( 'inserts replacement patterns in links literally', () => {
+		const link = "[https://en.wikipedia.org/wiki/A$' b]";
+		expect( new AFCH.Text( [ link, link, link ].join( ' ' ) ).cleanUp( true ) )
+			.toBe( "[[A$'|b]] [[A$'|b]] [[A$'|b]]" );
+	} );
+
+	it( 'inserts replacement patterns in {{Draft categories}} literally', () => {
+		const wikicode = "{{Draft categories|\n[[Category:A$']]\n}}\nText";
+		expect( new AFCH.Text( wikicode ).cleanUp( false ) ).toBe( wikicode );
+	} );
+
+	it( 'converts links with invalid percent-encoding', () => {
+		expect( new AFCH.Text( '[https://en.wikipedia.org/wiki/100%_A 50% b]' ).cleanUp( true ) ).toBe( '[[100% A|50% b]]' );
+	} );
+} );
+
 describe( 'AFCH.Text.removeAfcTemplates', () => {
 	it( 'should do nothing to normal text', () => {
 		const wikicode = 'Test';
