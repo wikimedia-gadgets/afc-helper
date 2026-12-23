@@ -268,3 +268,23 @@ describe( 'AFCH.Submission.getSubmitter()', () => {
 		await expect( submission.getSubmitter() ).rejects.toBe( 'api-error' );
 	} );
 } );
+
+describe( 'AFCH.Submission.isG13Eligible() at the end of the month', () => {
+	afterEach( () => {
+		jest.useRealTimers();
+	} );
+
+	it.each( [
+		[ new Date( 2026, 7, 31, 12 ), new Date( 2026, 2, 2, 12 ), false ],
+		[ new Date( 2026, 7, 31, 12 ), new Date( 2026, 1, 27, 12 ), true ],
+		[ new Date( 2026, 7, 15, 12 ), new Date( 2026, 1, 16, 12 ), false ],
+		[ new Date( 2026, 7, 15, 12 ), new Date( 2026, 1, 14, 12 ), true ]
+	] )( 'on %s, a draft last edited on %s: %s', ( today, lastEdited, expected ) => {
+		jest.useFakeTimers( 'modern' ).setSystemTime( today );
+		const page = new AFCH.Page( 'Draft:Test' );
+		page.getLastModifiedDate = () => $.Deferred().resolve( lastEdited );
+		const onResult = jest.fn();
+		new AFCH.Submission( page ).isG13Eligible().done( onResult );
+		expect( onResult ).toHaveBeenCalledWith( expected );
+	} );
+} );

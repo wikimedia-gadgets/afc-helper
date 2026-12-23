@@ -355,6 +355,10 @@
 				sixMonthsAgo = new Date();
 
 			sixMonthsAgo.setMonth( timeNow.getMonth() - 6 );
+			if ( sixMonthsAgo.getDate() !== timeNow.getDate() ) {
+				// That month is shorter, so the date overflowed into the next month. Go back to the last day of the correct month.
+				sixMonthsAgo.setDate( 0 );
+			}
 
 			deferred.resolve( ( timeNow.getTime() - lastEdited.getTime() ) >
 				( timeNow.getTime() - sixMonthsAgo.getTime() ) );
