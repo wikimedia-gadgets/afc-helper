@@ -373,15 +373,20 @@
 		 *
 		 * @param {string} wikicode
 		 * @param {Array} names
+		 * @param {RegExp} [trailingRegex] Also remove this if it comes directly after a removed template. Must start with ^.
 		 * @return {string}
 		 */
-		removeTemplates: function ( wikicode, names ) {
+		removeTemplates: function ( wikicode, names, trailingRegex ) {
 			const removedNames = names.map( normalizeTemplateName );
 			const ranges = findTemplateRanges( wikicode ).filter( ( range ) => removedNames.includes( range.name ) );
 			let result = '', offset = 0;
 			ranges.forEach( ( range ) => {
 				if ( range.start < offset ) {
 					return;
+				}
+				const trailingMatch = trailingRegex && wikicode.slice( range.end ).match( trailingRegex );
+				if ( trailingMatch ) {
+					range.end += trailingMatch[ 0 ].length;
 				}
 				const lineStart = wikicode.lastIndexOf( '\n', range.start - 1 ) + 1;
 				if ( lineStart >= offset && /^[ \t]*$/.test( wikicode.slice( lineStart, range.start ) ) &&
