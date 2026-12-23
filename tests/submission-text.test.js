@@ -540,3 +540,12 @@ describe( 'AFCH.Text.removeAfcTemplates', () => {
 		expect( output ).toBe( expectedOutput );
 	} );
 } );
+
+describe( 'AFCH.Text.cleanUp - URLs in braces', () => {
+	it.each( [
+		[ 'Text\n{{https://example.com/a?b=c}}\nText', 'Text\n* https://example.com/a?b=c\nText' ],
+		[ 'Text\n{{https://example.com <ref>{{cite web|url=http://b.example}}</ref>}}\nText', 'Text\n{{https://example.com <ref>{{cite web|url=http://b.example}}</ref>}}\nText' ]
+	] )( 'cleans up %j', ( wikicode, expected ) => {
+		expect( new AFCH.Text( wikicode ).cleanUp( false ) ).toBe( expected );
+	} );
+} );
