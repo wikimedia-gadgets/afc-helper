@@ -403,7 +403,7 @@
 					editSummary += '...';
 				}
 			} else {
-				editSummary += isDecline ? data.declineReasonTexts[ 0 ] : data.rejectReasonTexts[ 0 ];
+				editSummary += isDecline ? data.declineReasonTexts[ 0 ] : data.rejectReasonTexts.join( ' and ' );
 			}
 
 			if ( declineReason2 ) {

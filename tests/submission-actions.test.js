@@ -359,3 +359,35 @@ Lead.
 		} );
 	} );
 } );
+
+describe( 'AFCH.SubmissionActions rejection edit summary', () => {
+	it.each( [
+		[ [ 'n' ], [ 'not notable' ], 'Rejecting submission: not notable' ],
+		[ [ 'n', 'e' ], [ 'not notable', 'unsuitable' ], 'Rejecting submission: not notable and unsuitable' ]
+	] )( 'includes the reasons %j', ( rejectReason, rejectReasonTexts, summary ) => {
+		const originalConsts = AFCH.consts;
+		AFCH.consts = { user: 'Reviewer', actionTags: {} };
+		jest.spyOn( AFCH.userData, 'get' ).mockReturnValue( {} );
+		jest.spyOn( AFCH.userData, 'set' ).mockImplementation( () => {} );
+		const page = { edit: jest.fn(), additionalData: {} };
+
+		try {
+			new AFCH.SubmissionActions( {
+				$afch: $( '<div>' ),
+				page: page,
+				submission: { setStatus: jest.fn(), makeWikicode: () => '', getSubmitter: () => $.Deferred() },
+				prepareForProcessing: jest.fn()
+			} ).handleDecline( {
+				afchText: new AFCH.Text( 'Lead.' ),
+				declineRejectWrapper: 'reject',
+				declineReason: [],
+				rejectReason: rejectReason,
+				rejectReasonTexts: rejectReasonTexts
+			} );
+		} finally {
+			AFCH.consts = originalConsts;
+			jest.restoreAllMocks();
+		}
+		expect( page.edit ).toHaveBeenCalledWith( expect.objectContaining( { summary: summary } ) );
+	} );
+} );
