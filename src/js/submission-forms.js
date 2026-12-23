@@ -133,7 +133,7 @@
 
 			const existingWikiProjectsPromise = $.when(
 				loadWikiProjectList(),
-				new AFCH.Page( 'Draft talk:' + afchSubmission.shortTitle ).getTemplates( true )
+				afchPage.getTalkPage().getTemplates( true )
 			).then( ( wikiProjects, templates ) => {
 				// Turn the WikiProject list into an Object to make lookups faster
 				let wikiProjectMap = {};
@@ -629,7 +629,7 @@
 								} );
 
 								// Check if there's an OTRS notice
-								new AFCH.Page( 'Draft talk:' + afchSubmission.shortTitle ).getText( /* usecache */ false ).done( ( text ) => {
+								afchPage.getTalkPage().getText( /* usecache */ false ).done( ( text ) => {
 									if ( /ConfirmationOTRS/.test( text ) ) {
 										$afch.find( '#declineInputWrapper' ).append(
 											$( '<div>' )
