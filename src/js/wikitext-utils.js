@@ -162,29 +162,26 @@
 		},
 
 		/**
-		 * Converts [[wikilink]] -> <a>
+		 * Converts [[wikilink]] -> <a>, and HTML-escapes everything else, so that the result is safe to insert as HTML.
 		 *
-		 * @param {string} wikicode
-		 * @return {string}
+		 * @param {string} [wikicode] missing if, for example, a log comment has been revision deleted
+		 * @return {string} HTML
 		 */
 		convertWikilinksToHTML: function ( wikicode ) {
-			let newCode = wikicode,
-				wikilinkRegex = /\[\[(.*?)\s*(?:\|\s*(.*?))?\]\]/g,
-				wikilinkMatch = wikilinkRegex.exec( wikicode );
+			const wikilinkRegex = /\[\[(.*?)\s*(?:\|\s*(.*?))?\]\]/g;
+			let html = '',
+				lastIndex = 0,
+				match;
 
-			while ( wikilinkMatch ) {
-				const title = wikilinkMatch[ 1 ],
-					displayTitle = wikilinkMatch[ 2 ],
-					newLink = AFCH.makeLinkElementToPage( title, displayTitle );
+			wikicode = wikicode || '';
 
-				// Replace the wikilink with the new <a> element
-				newCode = newCode.replace( wikilinkMatch[ 0 ], AFCH.jQueryToHtml( newLink ) );
-
-				// Increment match
-				wikilinkMatch = wikilinkRegex.exec( wikicode );
+			while ( ( match = wikilinkRegex.exec( wikicode ) ) !== null ) {
+				html += mw.html.escape( wikicode.slice( lastIndex, match.index ) );
+				html += AFCH.jQueryToHtml( AFCH.makeLinkElementToPage( match[ 1 ], match[ 2 ] ) );
+				lastIndex = wikilinkRegex.lastIndex;
 			}
 
-			return newCode;
+			return html + mw.html.escape( wikicode.slice( lastIndex ) );
 		},
 
 		/**
