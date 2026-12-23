@@ -332,3 +332,27 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms switching between declining and rejecting', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it( 'only shows the submit button if the chosen action has a reason', () => {
+		const { $panel, forms, restore } = createSubmissionForm();
+		try {
+			forms.showDeclineOptions();
+			const isHidden = () => $panel.find( '#afchSubmitForm' ).hasClass( 'hidden' );
+			expect( isHidden() ).toBe( true );
+			$panel.find( '#declineReason' ).val( [ 'bio' ] ).trigger( 'change' );
+			expect( isHidden() ).toBe( false );
+			$panel.find( '#declineRejectReject' ).trigger( 'click' );
+			expect( isHidden() ).toBe( true );
+			$panel.find( '#rejectReason' ).val( [ 'n' ] ).trigger( 'change' );
+			expect( isHidden() ).toBe( false );
+			$panel.find( '#declineReason' ).val( [] );
+			$panel.find( '#declineRejectDecline' ).trigger( 'click' );
+			expect( isHidden() ).toBe( true );
+		} finally {
+			restore();
+		}
+	} );
+} );

@@ -552,6 +552,13 @@
 					$wrapper.removeClass( 'hidden' );
 				}
 
+				// Only show the submit button if the chosen action (decline or reject) has a reason
+				function updateSubmitButtonVisibility() {
+					const isReject = $afch.find( 'input[name=declineReject]:checked' ).val() === 'reject',
+						reason = $afch.find( isReject ? '#rejectReason' : '#declineReason' ).val();
+					$afch.find( '#afchSubmitForm' ).toggleClass( 'hidden', !reason || !reason.length );
+				}
+
 				// Copy most-used options to top of decline dropdown
 
 				declineCounts = AFCH.userData.get( 'decline-counts', false );
@@ -695,8 +702,9 @@
 
 					// If a reason has been specified, show the textarea, notify
 					// option, and the submit form button
-					$afch.find( '#declineTextarea' ).add( '#declineNotifyWrapper' ).add( '#afchSubmitForm' )
+					$afch.find( '#declineTextarea' ).add( '#declineNotifyWrapper' )
 						.toggleClass( 'hidden', !reason || !reason.length );
+					updateSubmitButtonVisibility();
 				} ); // End change handler for the decline reason select box
 
 				// And the the handlers for when a specific REJECT reason is selected
@@ -705,8 +713,9 @@
 
 					// If a reason has been specified, show the textarea, notify
 					// option, and the submit form button
-					$afch.find( '#rejectTextarea' ).add( '#rejectNotifyWrapper' ).add( '#afchSubmitForm' )
+					$afch.find( '#rejectTextarea' ).add( '#rejectNotifyWrapper' )
 						.toggleClass( 'hidden', !reason || !reason.length );
+					updateSubmitButtonVisibility();
 				} ); // End change handler for the reject reason select box
 
 				// Bound once (not in the reason change handlers) so each pause in typing
@@ -746,6 +755,7 @@
 					$afch.find( '#rejectInputWrapper' ).toggleClass( 'hidden', declineOrReject === 'decline' );
 					$afch.find( '#declineNotifyWrapper' ).toggleClass( 'hidden2', declineOrReject === 'reject' );
 					$afch.find( '#rejectNotifyWrapper' ).toggleClass( 'hidden2', declineOrReject === 'decline' );
+					updateSubmitButtonVisibility();
 				} );
 			} ); // End loadView callback
 
