@@ -162,6 +162,22 @@
 		},
 
 		/**
+		 * Decodes percent-encoding and underscores in part of a wiki URL, for example "Caf%C3%A9_au_lait" -> "Café au lait".
+		 *
+		 * @param {string} encodedText
+		 * @return {string} If the percent-encoding is invalid (for example, "100%"), only the underscores are decoded
+		 */
+		decodeUrlText: function ( encodedText ) {
+			let text = encodedText;
+			try {
+				text = decodeURI( encodedText );
+			} catch ( e ) {
+				// Invalid percent-encoding. Use the text as is.
+			}
+			return text.replace( /_/g, ' ' );
+		},
+
+		/**
 		 * Converts [[wikilink]] -> <a>, and HTML-escapes everything else, so that the result is safe to insert as HTML.
 		 *
 		 * @param {string} [wikicode] missing if, for example, a log comment has been revision deleted

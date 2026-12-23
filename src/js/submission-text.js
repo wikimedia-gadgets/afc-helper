@@ -35,6 +35,14 @@
 		return this.text;
 	};
 
+	/**
+	 * Cleans up the wikitext of a submission.
+	 *
+	 * The regexes here and in removeAfcTemplates() run on wikitext that anyone can edit. Avoid adjacent or nested quantifiers that can match the same characters (for example, a repeated group that contains another repetition), because crafted wikitext can then make them take forever.
+	 *
+	 * @param {boolean} [isAccept] true if the submission is being accepted
+	 * @return {string} Updated wikitext
+	 */
 	AFCH.Text.prototype.cleanUp = function ( isAccept ) {
 		let text = this.text;
 		const commentsToRemove = [
@@ -50,7 +58,7 @@
 
 		if ( isAccept ) {
 			// Remove {{Draft categories}}
-			text = text.replace( /\{\{(?:Draft categories|Draftcat)\s*\|((?:\s*\[\[:?Category:[ \S]+?\]\]\s*)*)\s*\}\}/gi, '$1' );
+			text = text.replace( /\{\{(?:Draft categories|Draftcat)\s*\|(?:(\s*\[\[:?Category:(?:(?!\]\]).)+\]\](?:(?:[ \t]*(?=\S)(?:(?!\[\[|\}\}).)+|\s*)\[\[:?Category:(?:(?!\]\]).)+\]\])*\s*)|\s*)\}\}/gi, '$1' );
 
 			// Remove {{Draft article}} (and {{Draft}}).
 			// Not removed if the |text= parameter is present, which could contain
@@ -108,7 +116,7 @@
 			text = text.replace( /\[\[Category:/gi, '[[:Category:' );
 			// Replace the placeholder with the original wikicode.
 			protectedDraftCategories.forEach( ( draftCategories, index ) => {
-				text = text.replace( '__AFCH_DRAFT_CATS_' + index + '__', draftCategories );
+				text = text.replace( '__AFCH_DRAFT_CATS_' + index + '__', () => draftCategories );
 			} );
 		}
 
@@ -127,16 +135,16 @@
 		text = text.replace( /\{\{(userspacedraft|userspace draft|user sandbox|Please leave this line alone \(sandbox heading\))(?:\{\{[^{}]*\}\}|[^}{])*\}\}/ig, '' );
 
 		// Remove html comments (<!--) that surround categories
-		text = text.replace( /<!--\s*((\[\[:{0,1}(Category:.*?)\]\]\s*)+)-->/gi, '$1' );
+		text = text.replace( /<!--\s*(\[\[:?Category:(?:(?!\]\]).)*\]\](?:(?:[ \t]*(?=\S)(?:(?!\[\[|-->).)+|\s*)\[\[:?Category:(?:(?!\]\]).)*\]\])*\s*)-->/gi, '$1' );
 
 		// Remove spaces/commas between <ref> tags
-		text = text.replace( /\s*(<\/\s*ref\s*>)\s*[,]*\s*(<\s*ref\s*(name\s*=|group\s*=)*\s*[^/]*>)[ \t]*$/gim, '$1$2' );
+		text = text.replace( /\s*(<\/\s*ref\s*>)\s*,*\s*(<\s*ref[^/]*>)[ \t]*$/gim, '$1$2' );
 
 		// Remove whitespace before <ref> tags
-		text = text.replace( /[ \t]*(<\s*ref\s*(name\s*=|group\s*=)*\s*.*[^/]+>)[ \t]*$/gim, '$1' );
+		text = text.replace( /[ \t]*(<\s*ref(?:(?:\s*(?:name\s*=|group\s*=)+)?\s*(?=\S).*\/[^/]+|[^/]+)>)[ \t]*$/gim, '$1' );
 
 		// Move punctuation before <ref> tags
-		text = text.replace( /\s*((<\s*ref\s*(name\s*=|group\s*=)*\s*.*[/]{1}>)|(<\s*ref\s*(name\s*=|group\s*=)*\s*[^/]*>(?:<[^<>]*>|[^><])*<\/\s*ref\s*>))[ \t]*([.!?,;:])+$/gim, '$6$1' );
+		text = text.replace( /\s*(<\s*ref(?:\s*(?:name\s*=|group\s*=)+)?\s*(?=\S).*\/>|<\s*ref[^/]*>(?:<[^<>]*>|[^><])*<\/\s*ref\s*>)[ \t]*([.!?,;:])+$/gim, '$2$1' );
 
 		// Replace {{http://example.com/foo}} with "* http://example.com/foo" (common newbie error)
 		text = text.replace( /\n\{\{(http[s]?|ftp[s]?|irc|gopher|telnet):\/\/(.*?)\}\}/gi, '\n* $1://$3' );
@@ -157,25 +165,17 @@
 	 */
 	AFCH.Text.prototype.convertExternalLinksToWikilinks = function ( text ) {
 		const linkRegex = /\[{1,2}(?:https?:)?\/\/(?:en.wikipedia.org\/wiki|enwp.org)\/([^\s|\][]+)(?:\s|\|)?((?:\[\[[^[\]]*\]\]|[^\][])*)\]{1,2}/ig;
-		let linkMatch = linkRegex.exec( text ),
-			title, displayTitle, newLink;
 
-		while ( linkMatch ) {
-			title = decodeURI( linkMatch[ 1 ] ).replace( /_/g, ' ' );
-			displayTitle = decodeURI( linkMatch[ 2 ] ).replace( /_/g, ' ' );
+		return text.replace( linkRegex, ( match, encodedTitle, encodedDisplayTitle ) => {
+			const title = AFCH.decodeUrlText( encodedTitle ),
+				displayTitle = AFCH.decodeUrlText( encodedDisplayTitle );
 
 			// Don't include the displayTitle if it is equal to the title
 			if ( displayTitle && title !== displayTitle ) {
-				newLink = '[[' + title + '|' + displayTitle + ']]';
-			} else {
-				newLink = '[[' + title + ']]';
+				return '[[' + title + '|' + displayTitle + ']]';
 			}
-
-			text = text.replace( linkMatch[ 0 ], newLink );
-			linkMatch = linkRegex.exec( text );
-		}
-
-		return text;
+			return '[[' + title + ']]';
+		} );
 	};
 
 	AFCH.Text.prototype.removeExcessNewlines = function () {
@@ -196,7 +196,7 @@
 		// example "{{hi|{ foo}}" -- note the extra bracket). Ideally Parsoid
 		// would just return the raw template text as well (currently
 		// working on a patch for that, actually).
-		this.text = this.text.replace( new RegExp( '\\{\\{\\s*afc submission\\s*(?:\\||[^{{}}]*|{{.*?}})*?\\}\\}' +
+		this.text = this.text.replace( new RegExp( '\\{\\{\\s*afc submission(?:[^{}]|\\{\\{(?:(?!\\}\\}).)*\\}{2,}?)*?\\}\\}' +
 			// Also remove the AFCH-generated warning message, since if necessary the script will add it again
 			'( <!-- Do not remove this line! -->)?', 'gi' ), '' );
 
