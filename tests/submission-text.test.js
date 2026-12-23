@@ -540,3 +540,19 @@ describe( 'AFCH.Text.removeAfcTemplates', () => {
 		expect( output ).toBe( expectedOutput );
 	} );
 } );
+
+describe( 'AFCH.Text.convertExternalLinksToWikilinks with categories and files', () => {
+	it.each( [
+		'[https://en.wikipedia.org/wiki/Category:Foo_bar text]',
+		'[https://en.wikipedia.org/wiki/category%3AFoo text]',
+		'[https://en.wikipedia.org/wiki/File:Foo.jpg text]',
+		'[https://en.wikipedia.org/wiki/Image:Foo.jpg]'
+	] )( 'does not change %s', ( link ) => {
+		expect( new AFCH.Text( '' ).convertExternalLinksToWikilinks( link ) ).toBe( link );
+	} );
+
+	it( 'still converts links to articles', () => {
+		expect( new AFCH.Text( '' ).convertExternalLinksToWikilinks( '[https://en.wikipedia.org/wiki/Categories:_A_Book text]' ) )
+			.toBe( '[[Categories: A Book|text]]' );
+	} );
+} );
