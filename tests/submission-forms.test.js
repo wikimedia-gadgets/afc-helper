@@ -366,3 +366,23 @@ describe( 'AFCH.SubmissionForms copyvio URLs', () => {
 		expect( isDisabled() ).toBe( true );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms copyvio without a URL', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it( 'disables the submit button until a URL is entered', () => {
+		const { $panel, forms, restore } = createSubmissionForm();
+		try {
+			forms.showDeclineOptions();
+			const isDisabled = () => $panel.find( '#afchSubmitForm' ).hasClass( 'disabled' );
+			$panel.find( '#declineReason' ).val( [ 'cv' ] ).trigger( 'change' );
+			expect( isDisabled() ).toBe( true );
+			$panel.find( '#cvUrlTextarea' ).val( ' \n' ).trigger( 'keyup' );
+			expect( isDisabled() ).toBe( true );
+			$panel.find( '#cvUrlTextarea' ).val( 'https://example.com\n' ).trigger( 'keyup' );
+			expect( isDisabled() ).toBe( false );
+		} finally {
+			restore();
+		}
+	} );
+} );

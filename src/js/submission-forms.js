@@ -561,7 +561,7 @@
 
 				function validateCopyvioUrls() {
 					const $urls = $afch.find( '#cvUrlTextarea' ),
-						text = $urls.val(),
+						text = $urls.val().trim(),
 						numUrls = text ? text.split( '\n' ).length : 0,
 						isValid = numUrls >= 1 && numUrls <= 3;
 					$urls.toggleClass( 'bad-input', !isValid );
@@ -626,6 +626,7 @@
 								$afch.add( '#csdWrapper' ).removeClass( 'hidden' );
 
 								$afch.find( '#cvUrlTextarea' ).on( 'keyup', validateCopyvioUrls );
+								validateCopyvioUrls();
 
 								// Check if there's an OTRS notice
 								new AFCH.Page( 'Draft talk:' + afchSubmission.shortTitle ).getText( /* usecache */ false ).done( ( text ) => {
