@@ -93,3 +93,39 @@ describe( 'AFCH.getSubmissionWarnings', () => {
 		expect( warnings.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'AFCH.getSubmissionWarnings references list', () => {
+	let originalApi, originalConsts;
+
+	beforeEach( () => {
+		originalApi = AFCH.api;
+		originalConsts = AFCH.consts;
+		AFCH.consts = { pagename: 'Draft:Example', user: 'Reviewer' };
+		AFCH.api = {
+			get: ( request ) => $.Deferred().resolve( request.action === 'pagetriagelist' ?
+				{ pagetriagelist: { pages: [] } } : { query: { logevents: [], blocks: [] } } )
+		};
+	} );
+
+	afterEach( () => {
+		AFCH.api = originalApi;
+		AFCH.consts = originalConsts;
+	} );
+
+	it.each( [
+		[ '<references />', false ],
+		[ '<references responsive="0" />', false ],
+		[ '<references group="note"/>', false ],
+		[ '', true ]
+	] )( 'with "%s", the missing list warning is shown: %s', async ( list, isShown ) => {
+		const warnings = await new Promise( ( resolve ) => {
+			AFCH.getSubmissionWarnings( {
+				page: { getText: () => $.Deferred().resolve( 'Text<ref>Source</ref>\n' + list ) },
+				submission: { shortTitle: 'Example', params: {}, getSubmitter: () => $.Deferred().resolve( 'Author' ) },
+				views: {},
+				onUnmark: () => {}
+			} ).done( resolve );
+		} );
+		expect( warnings.some( ( $warning ) => $warning.text().includes( 'has no references list' ) ) ).toBe( isShown );
+	} );
+} );
