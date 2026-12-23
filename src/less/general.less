@@ -45,6 +45,34 @@
 	text-decoration: underline;
 }
 
+.afch-spinner {
+	display: grid;
+	place-items: center;
+	height: 72px;
+	min-height: 32px;
+
+	&::before {
+		content: attr(aria-label);
+
+		@media (prefers-reduced-motion: no-preference) {
+			content: '';
+			box-sizing: border-box;
+			width: 32px;
+			height: 32px;
+			border: 2px solid var(--accent-color-base, #36c);
+			border-right-color: transparent;
+			border-radius: 50%;
+			animation: afch-spin 1s linear -35ms infinite;
+		}
+	}
+}
+
+@keyframes afch-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 /* Button styling */
 
 div.gradient-button, .gradient-button {

@@ -10,7 +10,6 @@
 	},
 	"globals": {
 		"AFCH": "writable",
-		"Hogan": "readonly",
 		"importScript": "readonly",
 		"mediaWiki": "writable",
 		"mw": "writable",

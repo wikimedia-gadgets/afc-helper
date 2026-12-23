@@ -85,26 +85,22 @@ describe( 'gadget startup', () => {
 } );
 
 describe( 'submission actions', () => {
-	let originalSubmission, OriginalPage, originalFlag, originalHogan, originalChosen, originalSpinner,
+	let originalSubmission, OriginalPage, originalFlag, originalChosen,
 		originalConsts, originalPrefs, originalPreferences, originalApi, editPage, getCategories;
 
 	beforeEach( () => {
 		originalSubmission = AFCH.Submission;
 		OriginalPage = AFCH.Page;
 		originalFlag = inUnitTestEnvironment;
-		originalHogan = global.Hogan;
 		originalChosen = $.fn.chosen;
-		originalSpinner = $.createSpinner;
 		originalConsts = AFCH.consts;
 		originalPrefs = AFCH.prefs;
 		originalPreferences = AFCH.preferences;
 		originalApi = AFCH.api;
 		inUnitTestEnvironment = undefined;
-		global.Hogan = require( 'hogan.js' );
 		$.fn.chosen = function () {
 			return this;
 		};
-		$.createSpinner = () => $( '<div>' );
 
 		document.body.innerHTML = '<div id="mw-content-text"></div>';
 		AFCH.consts = {
@@ -185,9 +181,7 @@ describe( 'submission actions', () => {
 		AFCH.preferences = originalPreferences;
 		AFCH.api = originalApi;
 		inUnitTestEnvironment = originalFlag;
-		global.Hogan = originalHogan;
 		$.fn.chosen = originalChosen;
-		$.createSpinner = originalSpinner;
 	} );
 
 	it( 'requests the submissions template at its deployed page name', async () => {
@@ -276,6 +270,20 @@ describe( 'submission actions', () => {
 			save.resolve();
 			expect( $( '#declineReason' ) ).toHaveLength( 1 );
 		} );
+	} );
+
+	it( 'preserves the panel height while returning to the main view', async () => {
+		await waitFor( () => $( '#afch-launch' ).length );
+		$( '#afch-launch' ).trigger( 'click' );
+		await waitFor( () => $( '#afchDecline' ).length );
+		$( '#afchDecline' ).trigger( 'click' );
+		await waitFor( () => $( '#afchContent' ).length );
+
+		const $content = $( '#afchContent' ).height( 240 );
+		$( '.back-link' ).trigger( 'click' );
+		expect( $content.children( '.afch-spinner' ).height() ).toBe( 240 );
+		await waitFor( () => $( '#afchDecline' ).length );
+		expect( $( '.afch-spinner' ) ).toHaveLength( 0 );
 	} );
 
 	describe( 'accept workflow', () => {
@@ -612,6 +620,28 @@ describe( 'submission actions', () => {
 	} );
 
 	describe( 'decline and reject workflow', () => {
+		it( 'replaces the loading indicator when a decline preview loads or changes', async () => {
+			const first = $.Deferred(), second = $.Deferred();
+			jest.spyOn( AFCH, 'getReason' ).mockReturnValueOnce( first ).mockReturnValueOnce( second );
+			await waitFor( () => $( '#afch-launch' ).length );
+			$( '#afch-launch' ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			$( '#afchDecline' ).trigger( 'click' );
+			await waitFor( () => $( '#declineReason' ).length );
+			$( '#declineReason' ).val( [ 'bio' ] ).trigger( 'change' );
+			$( '#previewTrigger' ).trigger( 'click' );
+			const $preview = $( '#previewContainer' );
+			expect( $preview.find( '.afch-spinner' ) ).toHaveLength( 1 );
+			first.resolve( 'First reason' );
+			await waitFor( () => $preview.text() === 'First reason' );
+
+			$( '#declineReason' ).val( [ 'adv' ] ).trigger( 'change' );
+			expect( $preview.find( '.afch-spinner' ) ).toHaveLength( 1 );
+			second.resolve( 'Second reason' );
+			expect( $preview.text() ).toBe( 'Second reason' );
+			expect( $preview.find( '.afch-spinner' ) ).toHaveLength( 0 );
+		} );
+
 		it( 'hides the invitation option without changing it when notification is unticked', async () => {
 			await waitFor( () => $( '#afch-launch' ).length );
 			$( '#afch-launch' ).trigger( 'click' );

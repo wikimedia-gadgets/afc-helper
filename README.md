@@ -28,18 +28,19 @@ Use https://gadget-deploy.toolforge.org/, or do `npm run deploy`.
 The gadget uses a MediaWiki ResourceLoader module. Its JavaScript pages must be listed in this order in `MediaWiki:Gadgets-definition`:
 
 ```
-afchelper [dependencies=mediawiki.api, mediawiki.util, mediawiki.user, mediawiki.Title, mediawiki.Uri, mediawiki.storage, jquery.chosen, jquery.spinner |namespaces=2, 118] |afchelper.js |afchelper-hogan.js |afchelper-core.js |afchelper-page.js |afchelper-api-actions.js |afchelper-core-utils.js |afchelper-wikitext-utils.js |afchelper-preferences.js |afchelper-submission.js |afchelper-mos-order-position-finder.js |afchelper-submission-text.js |afchelper-submission-warnings.js |afchelper-submission-actions.js |afchelper-submission-forms.js |afchelper-submission-panel.js |afchelper.css
+afchelper [dependencies=mediawiki.api, mediawiki.util, mediawiki.user, mediawiki.Title, mediawiki.Uri, mediawiki.storage, mediawiki.template.mustache, jquery.chosen |namespaces=2, 118] |afchelper.js |afchelper-core.js |afchelper-page.js |afchelper-api-actions.js |afchelper-core-utils.js |afchelper-wikitext-utils.js |afchelper-preferences.js |afchelper-submission.js |afchelper-mos-order-position-finder.js |afchelper-submission-text.js |afchelper-submission-warnings.js |afchelper-submission-actions.js |afchelper-submission-forms.js |afchelper-submission-panel.js |afchelper.css
 ```
 
 ### Dependencies
 Below is a list of dependencies and what they are involved with, so you know what to test when updating dependencies.
 
-* Regular
-  * hogan.js - HTML template framework. Creates code that ends up on-wiki.
+* MediaWiki
+  * `mediawiki.template.mustache` renders the gadget’s HTML templates.
 * Dev Only
   * eslint - Used by CI and code editor
   * jest - Used by CI and unit tests
   * less - Compiles the stylesheet for development and deployment
+  * mustache - Renders templates in tests using the same engine as MediaWiki
   * jquery - Used by CI and unit tests
 
 ### License

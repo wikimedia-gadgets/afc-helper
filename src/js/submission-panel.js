@@ -379,22 +379,11 @@
 	 * @param {Function} fn function to call when spinner has been displayed
 	 */
 	function spinnerAndRun( fn ) {
-		let $spinner, $container = $afch.find( '#afchContent' );
+		const $container = $afch.find( '#afchContent' );
 
-		// Add a new spinner if one doesn't already exist
-		if ( !$container.find( '.mw-spinner' ).length ) {
-
-			$spinner = $.createSpinner( {
-				size: 'large',
-				type: 'block'
-			} )
-				// Set the spinner's dimensions equal to the viewers's dimensions so that
-				// the current scroll position is not lost when emptied
-				.css( {
-					height: $container.height(),
-					width: $container.width()
-				} );
-
+		if ( $container.length && !$container.children( '.afch-spinner' ).length ) {
+			// Preserve the scroll position while the next view loads.
+			const $spinner = AFCH.createSpinner().height( $container.height() );
 			$container.empty().append( $spinner );
 		}
 

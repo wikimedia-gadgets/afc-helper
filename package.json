@@ -12,13 +12,10 @@
   },
   "scripts": {
     "test": "jest --verbose",
-    "lint": "eslint src tests scripts/build.js --max-warnings=0",
+    "lint": "eslint src tests scripts/*.js --max-warnings=0",
     "build": "node scripts/build.js",
     "deploy": "node scripts/deploy.js",
     "start": "node scripts/server.js"
-  },
-  "dependencies": {
-    "hogan.js": "^3.0.2"
   },
   "devDependencies": {
     "commander": "^14.0.0",
@@ -27,6 +24,7 @@
     "jquery": "^3.6.0",
     "less": "^4.1.1",
     "mock-mediawiki": "^1.5.1",
+    "mustache": "^4.2.0",
     "mwn": "^3.0.1",
     "simple-git": "^3.28.0"
   }

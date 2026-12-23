@@ -2,6 +2,16 @@
 ( function () {
 	$.extend( AFCH, {
 		/**
+		 * @return {jQuery} Loading indicator for panels, previews and preferences
+		 */
+		createSpinner: function () {
+			return $( '<div>' ).addClass( 'afch-spinner' ).attr( {
+				role: 'progressbar',
+				'aria-label': 'Loading'
+			} );
+		},
+
+		/**
 		 * Removes a key from a given object and returns the value of the key
 		 *
 		 * @param {Object} object
