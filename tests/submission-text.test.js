@@ -540,3 +540,15 @@ describe( 'AFCH.Text.removeAfcTemplates', () => {
 		expect( output ).toBe( expectedOutput );
 	} );
 } );
+
+describe( 'AFCH.Text.cleanUp - {{Draft article}}', () => {
+	it.each( [
+		'{{Draft article|subject=bio}}',
+		'{{Draft article|Example}}',
+		'{{Draft|subject=bio}}',
+		'{{Draft}}'
+	] )( 'removes %s without removing the text after it', ( template ) => {
+		const article = 'Lead.\n\n== References ==\n{{reflist}}\n\nLast line.';
+		expect( new AFCH.Text( template + '\n' + article ).cleanUp( true ) ).toBe( article );
+	} );
+} );
