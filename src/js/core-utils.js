@@ -90,6 +90,19 @@
 		},
 
 		/**
+		 * Gets the user talk page of a user. Usernames in drafts can be set to anything by the draft's author, so this rejects names that lead to a different namespace (for example, "MediaWiki:Common.js") or that contain more than a page title (for example, "Foo#}}").
+		 *
+		 * @param {string} user
+		 * @return {mw.Title|null} null if the username is not usable
+		 */
+		getUserTalkTitle: function ( user ) {
+			const userTalkNamespace = 3,
+				title = mw.Title.newFromText( user, userTalkNamespace );
+
+			return title && title.getNamespaceId() === userTalkNamespace && !user.includes( '#' ) ? title : null;
+		},
+
+		/**
 		 * Creates an <a> element that links to a given page.
 		 *
 		 * @param {string} pagename - The title of the page.

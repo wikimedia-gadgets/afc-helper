@@ -327,6 +327,24 @@ Lead.
 			} ) );
 		} );
 
+		it( 'only notifies usable usernames of a G13 nomination', async () => {
+			AFCH.consts.pagename = 'Draft:Example';
+			page.rawTitle = 'Draft:Example';
+			page.getCreator = () => $.Deferred().resolve( 'Creator' );
+			page.getText = () => $.Deferred().resolve( 'Text' );
+			page.getLastModifiedDate = () => $.Deferred().resolve( new Date() );
+			submission.submitters = [ 'Author', 'MediaWiki:Common.js', 'Foo#}}', 'Creator' ];
+			jest.spyOn( AFCH.actions, 'notifyUser' ).mockImplementation( () => {} );
+			const logged = new Promise( ( resolve ) => {
+				jest.spyOn( AFCH.actions, 'logCSD' ).mockImplementation( resolve );
+			} );
+
+			actions.handleG13();
+
+			expect( ( await logged ).usersNotified ).toEqual( [ 'Creator', 'Author' ] );
+			expect( AFCH.actions.notifyUser.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ 'Creator', 'Author' ] );
+		} );
+
 		it( 'adds the comment edit tag to the comment edit', () => {
 			actions.handleComment( {
 				afchText: text,
