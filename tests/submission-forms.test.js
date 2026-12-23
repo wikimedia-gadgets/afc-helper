@@ -332,3 +332,37 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms copyvio URLs', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+	let form;
+
+	beforeEach( () => {
+		form = createSubmissionForm();
+		form.forms.showDeclineOptions();
+		form.$panel.find( '#declineReason' ).val( [ 'cv' ] ).trigger( 'change' );
+		form.$panel.find( '#cvUrlTextarea' ).val( 'a\nb\nc\nd' ).trigger( 'keyup' );
+	} );
+
+	afterEach( () => {
+		form.restore();
+	} );
+
+	function isDisabled() {
+		return form.$panel.find( '#afchSubmitForm' ).hasClass( 'disabled' );
+	}
+
+	it( 'enables the submit button again after selecting another decline reason', () => {
+		expect( isDisabled() ).toBe( true );
+		form.$panel.find( '#declineReason' ).val( [ 'bio' ] ).trigger( 'change' );
+		expect( isDisabled() ).toBe( false );
+		expect( form.$panel.find( '#afchSubmitForm' ).text() ).toBe( 'Decline submission' );
+	} );
+
+	it( 'only requires valid URLs while declining', () => {
+		form.$panel.find( '#declineRejectReject' ).trigger( 'click' );
+		expect( isDisabled() ).toBe( false );
+		form.$panel.find( '#declineRejectDecline' ).trigger( 'click' );
+		expect( isDisabled() ).toBe( true );
+	} );
+} );
