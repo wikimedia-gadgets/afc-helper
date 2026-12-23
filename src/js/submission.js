@@ -130,7 +130,10 @@
 			// If we're passed something that's not a number --
 			// for example, {{REVISIONTIMESTAMP}} -- just sort it
 			// first and be done with it.
-			if ( isNaN( a.timestamp ) ) {
+			// If neither is a number, keep them in the same order.
+			if ( isNaN( a.timestamp ) && isNaN( b.timestamp ) ) {
+				return 0;
+			} else if ( isNaN( a.timestamp ) ) {
 				return -1;
 			} else if ( isNaN( b.timestamp ) ) {
 				return 1;
