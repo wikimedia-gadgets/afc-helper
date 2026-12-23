@@ -767,3 +767,16 @@ describe( 'AFCH.convertWikilinksToHTML', () => {
 		expect( AFCH.convertWikilinksToHTML( '' ) ).toBe( '' );
 	} );
 } );
+
+describe( 'AFCH.addTalkPageBanners with several {{{class}}} parameters', () => {
+	it( 'removes all of them', () => {
+		const wikicode = '{{WikiProject Chicago|class={{{class}}}|importance=Low}}\n{{WikiProject Architecture|class={{{class}}}|importance=Low}}';
+		expect( AFCH.addTalkPageBanners( wikicode, 'B', 1, false, [], 'unknown', '' ) ).toBe(
+			'{{WikiProject banner shell |class=B |1=\n' +
+			'{{subst:WPAFC/article |oldid=1}}\n' +
+			'{{WikiProject Chicago|importance=Low}}\n' +
+			'{{WikiProject Architecture|importance=Low}}\n' +
+			'}}'
+		);
+	} );
+} );
