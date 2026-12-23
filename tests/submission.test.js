@@ -268,3 +268,19 @@ describe( 'AFCH.Submission.getSubmitter()', () => {
 		await expect( submission.getSubmitter() ).rejects.toBe( 'api-error' );
 	} );
 } );
+
+describe( 'AFCH.Submission.setStatus() timestamps', () => {
+	it.each( [
+		[ 't', '', '{{subst:REVISIONTIMESTAMP}}' ],
+		[ 't', 'r', '{{subst:REVISIONTIMESTAMP}}' ],
+		[ '', 'r', '20190101000000' ],
+		[ 'r', '', '20190101000000' ],
+		[ '', 'd', '20190101000000' ]
+	] )( 'changing "%s" to "%s" sets ts to %s', ( oldStatus, newStatus, expected ) => {
+		const submission = new AFCH.Submission( new AFCH.Page( 'Test' ) );
+		submission.loadDataFromTemplates( [ { target: 'AfC submission', params: { 1: oldStatus, ts: '20190101000000' } } ] );
+		submission.sortAndParseInternalData();
+		submission.setStatus( newStatus );
+		expect( submission.makeWikicode() ).toContain( '|ts=' + expected + '}}' );
+	} );
+} );
