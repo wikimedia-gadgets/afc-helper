@@ -125,6 +125,9 @@
 						deferred.resolve( wikiProjects );
 					} ).fail( ( jqxhr, textStatus, errorThrown ) => {
 						console.error( 'Could not parse WikiProject list: ', textStatus, errorThrown );
+						mw.notify( 'Could not load WikiProject list!' );
+						// Open the form without the list
+						deferred.resolve( [] );
 					} );
 				}
 
@@ -185,9 +188,6 @@
 					}
 				} );
 				const hasWikiProjects = Object.keys( wikiProjectMap ).length > 0;
-				if ( !hasWikiProjects ) {
-					mw.notify( 'Could not load WikiProject list!' );
-				}
 				const wikiProjectObjs = Object.keys( wikiProjectMap ).map( ( key ) => wikiProjectMap[ key ] );
 
 				loadView( 'accept', {
