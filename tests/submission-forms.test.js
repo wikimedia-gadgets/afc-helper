@@ -332,3 +332,54 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms submit button', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+	let form, conflictChecks, handlePostponeG13;
+
+	beforeEach( () => {
+		conflictChecks = [];
+		handlePostponeG13 = jest.fn();
+		form = createSubmissionForm( {
+			dependencies: {
+				handlePostponeG13: handlePostponeG13,
+				checkForEditConflict: () => {
+					const check = $.Deferred();
+					conflictChecks.push( check );
+					return check;
+				}
+			}
+		} );
+		jest.spyOn( mw, 'notify' ).mockImplementation( () => {} );
+		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		form.forms.showPostponeG13Options();
+	} );
+
+	afterEach( () => {
+		form.restore();
+	} );
+
+	function wait() {
+		return new Promise( ( resolve ) => {
+			setTimeout( resolve, 20 );
+		} );
+	}
+
+	it( 'runs the action once when double-clicked', async () => {
+		form.$panel.find( '#afchSubmitForm' ).trigger( 'click' ).trigger( 'click' );
+		conflictChecks.forEach( ( check ) => check.resolve( false ) );
+		await wait();
+		expect( handlePostponeG13 ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'can be clicked again after a failed request', async () => {
+		form.$panel.find( '#afchSubmitForm' ).trigger( 'click' );
+		conflictChecks[ 0 ].reject( 'network error' );
+		await wait();
+		expect( mw.notify ).toHaveBeenCalledTimes( 1 );
+		form.$panel.find( '#afchSubmitForm' ).trigger( 'click' );
+		conflictChecks[ 1 ].resolve( false );
+		await wait();
+		expect( handlePostponeG13 ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
