@@ -806,12 +806,14 @@
 
 				// Reset the status indicators for the username & errors
 				function resetStatus() {
+					const isNameMissing = $afch.find( '#submitType' ).val() === 'other' &&
+						!$afch.find( '#submitterName' ).val().trim();
 					$afch.find( '#submitterName' ).removeClass( 'bad-input' );
 					$afch.find( '#submitterNameStatus' ).text( '' );
 					$afch.find( '#afchSubmitForm' )
-						.removeClass( 'disabled' )
-						.css( 'pointer-events', 'auto' )
-						.text( 'Submit' );
+						.toggleClass( 'disabled', isNameMissing )
+						.css( 'pointer-events', isNameMissing ? 'none' : 'auto' )
+						.text( isNameMissing ? 'Please enter a username' : 'Submit' );
 				}
 
 				// Show an error if there's no such user. Debounced so we query the API once

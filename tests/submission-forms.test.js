@@ -332,3 +332,26 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms submitting as someone else', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it( 'requires a username', () => {
+		const { $panel, forms, restore } = createSubmissionForm();
+		try {
+			forms.showSubmitOptions();
+			const isDisabled = () => $panel.find( '#afchSubmitForm' ).hasClass( 'disabled' );
+			expect( isDisabled() ).toBe( false );
+			$panel.find( '#submitType' ).val( 'other' ).trigger( 'change' );
+			expect( isDisabled() ).toBe( true );
+			$panel.find( '#submitterName' ).val( 'Example' ).trigger( 'keyup' );
+			expect( isDisabled() ).toBe( false );
+			$panel.find( '#submitterName' ).val( ' ' ).trigger( 'keyup' );
+			expect( isDisabled() ).toBe( true );
+			$panel.find( '#submitType' ).val( 'self' ).trigger( 'change' );
+			expect( isDisabled() ).toBe( false );
+		} finally {
+			restore();
+		}
+	} );
+} );
