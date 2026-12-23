@@ -359,3 +359,21 @@ Lead.
 		} );
 	} );
 } );
+
+describe( 'AFCH.SubmissionActions postponing G13', () => {
+	it.each( [
+		[ 'Lead.', '{{AfC postpone G13|1}}' ],
+		[ 'Lead.\n{{AfC postpone G13}}', '{{AfC postpone G13|2}}' ],
+		[ 'Lead.\n{{AfC postpone G13|}}', '{{AfC postpone G13|2}}' ],
+		[ 'Lead.\n{{AfC postpone G13|2}}', '{{AfC postpone G13|3}}' ]
+	] )( 'updates %j to %s', ( wikicode, expected ) => {
+		const page = { edit: jest.fn() };
+		new AFCH.SubmissionActions( {
+			$afch: $( '<div>' ),
+			page: page,
+			submission: {},
+			prepareForProcessing: jest.fn()
+		} ).handlePostponeG13( { afchText: new AFCH.Text( wikicode ) } );
+		expect( page.edit.mock.calls[ 0 ][ 0 ].contents ).toBe( 'Lead.\n' + expected );
+	} );
+} );
