@@ -268,3 +268,20 @@ describe( 'AFCH.Submission.getSubmitter()', () => {
 		await expect( submission.getSubmitter() ).rejects.toBe( 'api-error' );
 	} );
 } );
+
+describe( 'AFCH.Submission order of comments', () => {
+	it( 'keeps the order of comments without a timestamp, before comments with one', () => {
+		const submission = new AFCH.Submission( new AFCH.Page( 'Test' ) );
+		submission.loadDataFromTemplates( [
+			{ target: 'AfC comment', params: { 1: '10:00, 1 January 2024 (UTC)' } },
+			{ target: 'AfC comment', params: { 1: 'A' } },
+			{ target: 'AfC comment', params: { 1: 'B' } },
+			{ target: 'AfC comment', params: { 1: '10:00, 1 January 2025 (UTC)' } }
+		] );
+		for ( let i = 0; i < 2; i++ ) {
+			submission.sortAndParseInternalData();
+			expect( submission.comments.map( ( comment ) => comment.text ) )
+				.toEqual( [ 'A', 'B', '10:00, 1 January 2025 (UTC)', '10:00, 1 January 2024 (UTC)' ] );
+		}
+	} );
+} );
