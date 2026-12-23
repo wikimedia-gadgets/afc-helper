@@ -213,3 +213,21 @@ describe( 'AFCH.Page', () => {
 		expect( page.getTalkPage() ).toBe( page );
 	} );
 } );
+
+describe( 'AFCH.Page.getTemplates with extension tags', () => {
+	it.each( [
+		[ '<ext><name>ref</name><attr> name="x"</attr><inner>text</inner><close>&lt;/ref&gt;</close></ext>', '<ref name="x">text</ref>' ],
+		[ '<ext><name>ref</name><attr> name="x" </attr></ext>', '<ref name="x" />' ],
+		[ '<ext><name>nowiki</name><attr/><inner>one\ntwo</inner><close>&lt;/nowiki&gt;</close></ext>', '<nowiki>one\ntwo</nowiki>' ],
+		[ '<ext><name>nowiki</name><attr/><inner>{{one}}</inner></ext>', '<nowiki>{{one}}' ]
+	] )( 'converts %s to wikitext', ( xml, expected ) => {
+		const page = new AFCH.Page( 'Example' );
+		page.hasAdditionalData = true;
+		page.additionalData.rawTemplateModel = '<root><template><title>AfC comment</title><part><name>1</name><equals>=</equals><value>a ' + xml + ' b</value></part></template></root>';
+		let templates;
+		page.getTemplates().done( ( result ) => {
+			templates = result;
+		} );
+		expect( templates[ 0 ].params[ '1' ] ).toBe( 'a ' + expected + ' b' );
+	} );
+} );
