@@ -332,3 +332,48 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms with pasted text', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+	let form;
+
+	beforeEach( () => {
+		form = createSubmissionForm( { apiGet: jest.fn( () => $.Deferred() ) } );
+	} );
+
+	afterEach( () => {
+		form.restore();
+	} );
+
+	it( 'shows the submit button of the comment form', () => {
+		form.forms.showCommentOptions();
+		expect( form.$panel.find( '#afchSubmitForm' ).css( 'display' ) ).toBe( 'none' );
+		form.$panel.find( '#commentText' ).val( 'Pasted comment' ).trigger( 'input' );
+		expect( form.$panel.find( '#afchSubmitForm' ).css( 'display' ) ).not.toBe( 'none' );
+	} );
+
+	it( 'checks the copyvio URLs', () => {
+		form.forms.showDeclineOptions();
+		form.$panel.find( '#declineReason' ).val( [ 'cv' ] ).trigger( 'change' );
+		form.$panel.find( '#cvUrlTextarea' ).val( 'a\nb\nc\nd' ).trigger( 'input' );
+		expect( form.$panel.find( '#afchSubmitForm' ).hasClass( 'disabled' ) ).toBe( true );
+	} );
+
+	it( 'checks the new title', async () => {
+		form.forms.showAcceptOptions();
+		for ( let i = 0; i < 200 && !form.$panel.find( '#newTitle' ).length; i++ ) {
+			await new Promise( ( resolve ) => {
+				setTimeout( resolve, 10 );
+			} );
+		}
+		form.$panel.find( '#newTitle' ).val( 'Pasted title' ).trigger( 'input' );
+		expect( AFCH.api.get ).toHaveBeenCalledWith( expect.objectContaining( { titles: 'Pasted title' } ) );
+	} );
+
+	it( 'checks the submitter name', () => {
+		form.forms.showSubmitOptions();
+		form.$panel.find( '#submitType' ).val( 'other' ).trigger( 'change' );
+		form.$panel.find( '#submitterName' ).val( 'Pasted name' ).trigger( 'input' );
+		expect( AFCH.api.get ).toHaveBeenCalledWith( expect.objectContaining( { ususers: 'Pasted name' } ) );
+	} );
+} );

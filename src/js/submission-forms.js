@@ -504,7 +504,7 @@
 						} );
 					} );
 
-					$titleField.on( 'keyup', () => {
+					$titleField.on( 'keyup input', () => {
 						// Reset to a pure state right away; the check itself is debounced
 						$titleField.removeClass( 'bad-input' );
 						$afch.find( '#titleStatus' ).text( '' );
@@ -609,7 +609,7 @@
 								$afch.find( '#cvUrlWrapper' ).removeClass( 'hidden' );
 								$afch.add( '#csdWrapper' ).removeClass( 'hidden' );
 
-								$afch.find( '#cvUrlTextarea' ).on( 'keyup', function () {
+								$afch.find( '#cvUrlTextarea' ).on( 'keyup input', function () {
 									let text = $( this ).val(),
 										numUrls = text ? text.split( '\n' ).length : 0,
 										$submitButton = $afch.find( '#afchSubmitForm' );
@@ -712,10 +712,10 @@
 				// Bound once (not in the reason change handlers) so each pause in typing
 				// triggers a single preview request. The decline textarea is recreated
 				// whenever the reason changes, so delegate from its persistent wrapper.
-				$afch.find( '#declineInputWrapper' ).on( 'keyup', '#declineTextarea', mw.util.debounce( 500, () => {
+				$afch.find( '#declineInputWrapper' ).on( 'keyup input', '#declineTextarea', mw.util.debounce( 500, () => {
 					previewComment( $( '#declineTextarea' ), $( '#declineInputPreview' ) );
 				} ) );
-				$afch.find( '#rejectTextarea' ).on( 'keyup', mw.util.debounce( 500, () => {
+				$afch.find( '#rejectTextarea' ).on( 'keyup input', mw.util.debounce( 500, () => {
 					previewComment( $( '#rejectTextarea' ), $( '#rejectInputPreview' ) );
 				} ) );
 
@@ -772,7 +772,7 @@
 			const $submitButton = $( '#afchSubmitForm' );
 			$submitButton.hide();
 
-			$( '#commentText' ).on( 'keyup', mw.util.debounce( 500, () => {
+			$( '#commentText' ).on( 'keyup input', mw.util.debounce( 500, () => {
 				previewComment( $( '#commentText' ), $( '#commentPreview' ) );
 
 				// Hide the submit button if there is no comment typed in
@@ -860,7 +860,7 @@
 					} );
 				} );
 
-				$afch.find( '#submitterName' ).on( 'keyup', () => {
+				$afch.find( '#submitterName' ).on( 'keyup input', () => {
 					resetStatus();
 					checkSubmitter();
 				} );
