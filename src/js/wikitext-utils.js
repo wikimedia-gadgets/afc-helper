@@ -281,7 +281,7 @@
 			] );
 
 			// delete |class={{{class}}} throughout the page. this is a bit too broad, but is easier than rewriting the below regexes to deal with nested templates
-			wikicode = wikicode.replace( /\s*\|\s*class\s*=\s*\{\{\{class\}\}\}/i, '' );
+			wikicode = wikicode.replace( /\s*\|\s*class\s*=\s*\{\{\{class\}\}\}/gi, '' );
 
 			const state = { banners: [], shellContents: [], shellParams: [] };
 			wikicode = extractTalkBanners( wikicode, state );

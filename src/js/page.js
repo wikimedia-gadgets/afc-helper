@@ -123,7 +123,8 @@
 							let text = AFCH.jQueryToHtml( $v );
 
 							// Convert templates to look more template-y
-							text = text.replace( /<template>/g, '{{' );
+							// (templates at the start of a line have a lineStart attribute)
+							text = text.replace( /<template(?: [^>]*)?>/g, '{{' );
 							text = text.replace( /<\/template>/g, '}}' );
 							text = text.replace( /<part>/g, '|' );
 

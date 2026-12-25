@@ -25,6 +25,8 @@ Tests are stored in the `tests` directory and are run automatically on new commi
 ### Deploying
 Use https://gadget-deploy.toolforge.org/, or do `npm run deploy`.
 
+The gadget's files are listed in `scripts/gadget-files.js`, which the deploy script, the development server and the tests use.
+
 The gadget uses a MediaWiki ResourceLoader module. Its JavaScript pages must be listed in this order in `MediaWiki:Gadgets-definition`:
 
 ```

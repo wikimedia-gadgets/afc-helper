@@ -214,6 +214,20 @@ describe( 'AFCH.Page', () => {
 	} );
 } );
 
+describe( 'AFCH.Page.getTemplates with a nested template at the start of a line', () => {
+	it( 'keeps the template and the text after it', () => {
+		const page = new AFCH.Page( 'Example' );
+		page.hasAdditionalData = true;
+		page.additionalData.rawTemplateModel = '<root><template lineStart="1"><title>AfC comment</title><part><name>1</name><equals>=</equals><value>See\n' +
+			'<template lineStart="1"><title>tl</title><part><name index="1"/><value>foo</value></part></template> for details. ~~~~</value></part></template></root>';
+		let templates;
+		page.getTemplates().done( ( result ) => {
+			templates = result;
+		} );
+		expect( templates[ 0 ].params[ '1' ] ).toBe( 'See\n{{tl|foo}} for details. ~~~~' );
+	} );
+} );
+
 describe( 'AFCH.Page when a request fails', () => {
 	let originalApi;
 
