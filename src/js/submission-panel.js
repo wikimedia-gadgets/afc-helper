@@ -45,9 +45,15 @@
 			$afchLaunchLink.remove();
 
 			if ( $afch && $afch.jquery ) {
+				unmountLookups();
 				$afch.remove();
 			}
 		} );
+	}
+
+	// Release Vue's document listeners before removing a form with jQuery.
+	function unmountLookups() {
+		$afch.find( '.afch-multiselect' ).trigger( 'afch-unmount' );
 	}
 
 	function createAFCHInstance() {
@@ -75,6 +81,7 @@
 							.html( '&times;' )
 							.on( 'click', () => {
 								// DIE DIE DIE (...then allow clicks on the launch link again)
+								unmountLookups();
 								$afch.remove();
 								$afchLaunchLink
 									.off( 'click' ) // Get rid of old handler
@@ -317,6 +324,7 @@
 		}
 
 		// Empty the content area except for the button...
+		unmountLookups();
 		$content.contents().not( $submitBtn ).remove();
 
 		// ...and set up the status log in its place
@@ -384,6 +392,7 @@
 		if ( $container.length && !$container.children( '.afch-spinner' ).length ) {
 			// Preserve the scroll position while the next view loads.
 			const $spinner = AFCH.createSpinner().height( $container.height() );
+			unmountLookups();
 			$container.empty().append( $spinner );
 		}
 
@@ -402,6 +411,7 @@
 	function loadView( name, data, callback ) {
 		// Show the back button if we're not loading the main view
 		$afch.find( '.back-link' ).toggleClass( 'hidden', name === 'main' );
+		unmountLookups();
 		afchViewer.loadView( name, data );
 		if ( callback ) {
 			callback();

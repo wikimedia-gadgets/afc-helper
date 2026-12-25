@@ -30,7 +30,7 @@ The gadget's files are listed in `scripts/gadget-files.js`, which the deploy scr
 The gadget uses a MediaWiki ResourceLoader module. Its JavaScript pages must be listed in this order in `MediaWiki:Gadgets-definition`:
 
 ```
-afchelper [dependencies=mediawiki.api, mediawiki.util, mediawiki.user, mediawiki.Title, mediawiki.Uri, mediawiki.storage, mediawiki.template.mustache, jquery.chosen |namespaces=2, 118] |afchelper.js |afchelper-core.js |afchelper-page.js |afchelper-api-actions.js |afchelper-core-utils.js |afchelper-wikitext-utils.js |afchelper-preferences.js |afchelper-submission.js |afchelper-mos-order-position-finder.js |afchelper-submission-text.js |afchelper-submission-warnings.js |afchelper-submission-actions.js |afchelper-submission-forms.js |afchelper-submission-panel.js |afchelper.css
+afchelper [dependencies=mediawiki.api, mediawiki.util, mediawiki.user, mediawiki.Title, mediawiki.Uri, mediawiki.storage, mediawiki.template.mustache |namespaces=2, 118] |afchelper.js |afchelper-core.js |afchelper-page.js |afchelper-api-actions.js |afchelper-core-utils.js |afchelper-wikitext-utils.js |afchelper-preferences.js |afchelper-submission.js |afchelper-mos-order-position-finder.js |afchelper-submission-text.js |afchelper-submission-warnings.js |afchelper-submission-actions.js |afchelper-multi-select.js |afchelper-submission-forms.js |afchelper-submission-panel.js |afchelper.css
 ```
 
 ### Dependencies
@@ -38,12 +38,14 @@ Below is a list of dependencies and what they are involved with, so you know wha
 
 * MediaWiki
   * `mediawiki.template.mustache` renders the gadget’s HTML templates.
+  * `vue` and `@wikimedia/codex` load on demand for the searchable multi-selects in the accept and decline forms.
 * Dev Only
   * eslint - Used by CI and code editor
   * jest - Used by CI and unit tests
   * less - Compiles the stylesheet for development and deployment
   * mustache - Renders templates in tests using the same engine as MediaWiki
   * jquery - Used by CI and unit tests
+  * vue and @wikimedia/codex - Render and test the same lookup component used on-wiki
 
 ### License
 

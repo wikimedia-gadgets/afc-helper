@@ -14,6 +14,12 @@ mw.template.registerCompiler( 'mustache', {
 	} )
 } );
 
+// Register the real Vue and Codex modules with mock-mediawiki's loader.
+const Vue = require( 'vue' );
+mw.loader.state( { vue: 'ready', '@wikimedia/codex': 'ready' } );
+mw.loader.moduleRegistry.vue.module.exports = { ...Vue, createMwApp: Vue.createApp };
+mw.loader.moduleRegistry[ '@wikimedia/codex' ].module.exports = require( '@wikimedia/codex' );
+
 inUnitTestEnvironment = true;
 
 window.AFCH = {};

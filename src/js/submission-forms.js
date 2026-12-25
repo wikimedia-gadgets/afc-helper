@@ -34,17 +34,6 @@
 		const handleSubmit = dependencies.handleSubmit;
 		const handlePostponeG13 = dependencies.handlePostponeG13;
 
-		function sortChosenOptions( $select ) {
-			const options = $select.children( 'option' ).get();
-			options.sort( ( a, b ) => a.text.localeCompare( b.text, undefined, { sensitivity: 'base' } ) );
-			$select.append( options );
-		}
-
-		function updateChosenOptions( $select ) {
-			sortChosenOptions( $select );
-			$select.trigger( 'liszt:updated' ).trigger( 'chosen:updated' );
-		}
-
 		/**
 		 * Adds handler for when the accept/decline/etc form is submitted
 		 * that calls a given function and passes an object to the function
@@ -64,8 +53,8 @@
 				afchPage.getText( false ).done( ( text ) => {
 					data.afchText = new AFCH.Text( text );
 
-					// Also provide the values for each afch-input element
-					$.extend( data, AFCH.getFormValues( $afch.find( '.afch-input' ) ) );
+					// StubSorter can insert its own select after the form has loaded.
+					$.extend( data, AFCH.getFormValues( $afch.find( '.afch-input, #stub-sorter-select' ) ) );
 
 					// Also provide extra data
 					$.extend( data, extraData );
@@ -200,13 +189,6 @@
 					// the "Mark as patrolled" link can be found in the DOM)
 					showPatrolOption: !!$afch.find( '.patrollink' ).length
 				}, () => {
-					$afch.find( '#newAssessment' ).chosen( {
-						allow_single_deselect: true,
-						disable_search: true,
-						width: '140px',
-						placeholder_text_single: 'Click to select'
-					} );
-
 					// If draft is assessed as stub, show stub sorting
 					// interface using User:SD0001/StubSorter.js
 					$afch.find( '#newAssessment' ).on( 'change', function () {
@@ -218,142 +200,28 @@
 								return;
 							}
 
-							if ( $afch.find( '#stubSorterContainer' ).html() === '' ) {
-								mw.hook( 'StubSorter_activate' ).fire( $afch.find( '#stubSorterContainer' ) );
-								let promise = $.when();
-								const wasStubSorterActivated = $afch.find( '#stubSorterContainer' ).html() !== '';
-								if ( !wasStubSorterActivated ) {
-									promise = mw.loader.getScript( 'https://en.wikipedia.org/w/index.php?title=User:SD0001/StubSorter.js&action=raw&ctype=text/javascript' );
+							const $container = $afch.find( '#stubSorterContainer' );
+							if ( !$container.children().length ) {
+								// MediaWiki replays the hook when StubSorter finishes loading.
+								mw.hook( 'StubSorter_activate' ).fire( $container );
+								if ( !$container.children().length ) {
+									mw.loader.getScript( 'https://en.wikipedia.org/w/index.php?title=User:SD0001/StubSorter.js&action=raw&ctype=text/javascript' );
 								}
-
-								promise.then( () => {
-									if ( !wasStubSorterActivated ) {
-										mw.hook( 'StubSorter_activate' ).fire( $afch.find( '#stubSorterContainer' ) );
-									}
-
-									$( '#stub_sorter_select_chosen' ).css( 'width', '' );
-									$( '#stub-sorter-select' ).addClass( 'afch-input' );
-
-									if ( /\{\{[^{ ]*[sS]tub(\|.*?)?\}\}\s*/.test( pageText ) ) {
-										$afch.find( '#newAssessment' ).val( 'Stub' ).trigger( 'chosen:updated' ).trigger( 'change' );
-									}
-								} );
 							}
 						}
 					} );
 
-					const $wikiProjects = $afch.find( '#newWikiProjects' );
-					const $categories = $afch.find( '#newCategories' );
-					sortChosenOptions( $wikiProjects );
-					sortChosenOptions( $categories );
-					$wikiProjects.add( $categories ).on( 'change', function () {
-						updateChosenOptions( $( this ) );
+					AFCH.setupMultiSelect( $afch.find( '#newWikiProjects' ), {
+						label: 'Add WikiProjects',
+						placeholder: 'Start typing to filter WikiProjects...',
+						sort: true,
+						manual: true
 					} );
-
-					$wikiProjects.chosen( {
-						placeholder_text_multiple: 'Start typing to filter WikiProjects...',
-						no_results_text: 'Whoops, no WikiProjects matched in database!',
-						width: '350px'
-					} );
-
-					// Extend the chosen menu for new WikiProjects. We hackily show a
-					// "Click to manually add {{PROJECT}}" link -- sadly, jquery.chosen
-					// doesn't support this natively.
-					$afch.find( '#newWikiProjects_chzn input, #newWikiProjects_chosen input' ).on( 'keyup', function () {
-						const $chzn = $( this ).closest( '#newWikiProjects_chzn, #newWikiProjects_chosen' ),
-							$input = $( this ),
-							newProject = $input.val(),
-							$noResults = $chzn.find( 'li.no-results' );
-
-						// Only show "Add {{PROJECT}}" link if there are no results
-						if ( $noResults.length ) {
-							$( '<div>' )
-								.appendTo( $noResults.empty() )
-								.text( 'Whoops, no WikiProjects matched in database! ' )
-								.append(
-									$( '<a>' )
-										.text( 'Click to manually add {{' + newProject + '}} to the page\'s WikiProject list.' )
-										.on( 'click', () => {
-											const $wikiprojects = $afch.find( '#newWikiProjects' );
-
-											$( '<option>' )
-												.attr( 'value', newProject )
-												.attr( 'selected', true )
-												.text( newProject )
-												.appendTo( $wikiprojects );
-
-											updateChosenOptions( $wikiprojects );
-											$input.val( '' );
-										} )
-								);
-						}
-					} );
-
-					$categories.chosen( {
-						placeholder_text_multiple: 'Start typing to add categories...',
-						width: '350px'
-					} );
-
-					// Offer dynamic category suggestions!
-					// Since jquery.chosen doesn't natively support dynamic results,
-					// we sneakily inject some dynamic suggestions instead. Consider
-					// switching to something like Select2 to avoid this hackery...
-					// Debounced so we query the API once typing pauses, not on every keystroke
-					const suggestCategories = mw.util.debounce( 500, ( $input ) => {
-						const prefix = $input.val(),
-							$categories = $afch.find( '#newCategories' );
-
-						if ( !prefix ) {
-							return;
-						}
-
-						AFCH.api.getCategoriesByPrefix( prefix ).done( ( categories ) => {
-
-							// Reset the text box width again
-							$input.css( 'width', '100%' );
-							$input.parent().css( 'width', '100%' );
-
-							// If the input has changed since we started searching,
-							// don't show outdated results
-							if ( $input.val() !== prefix ) {
-								return;
-							}
-
-							// Clear existing suggestions
-							$categories.children().not( ':selected' ).remove();
-
-							// Now, add the new suggestions
-							$.each( categories, ( _, category ) => {
-								$( '<option>' )
-									.attr( 'value', category )
-									.text( category )
-									.appendTo( $categories );
-							} );
-
-							// We've changed the <select>, now tell Chosen to
-							// rebuild the visible list
-							updateChosenOptions( $categories );
-							$input.val( prefix );
-							$input.css( 'width', '100%' );
-							$input.parent().css( 'width', '100%' );
-						} );
-					} );
-
-					$afch.find( '#newCategories_chosen input' ).on( 'keyup', function ( e ) {
-						const $input = $( this );
-
-						// Ignore up/down keys to allow users to navigate through the suggestions,
-						// and don't show results when an empty string is provided
-						if ( [ 38, 40 ].indexOf( e.which ) !== -1 || !$input.val() ) {
-							return;
-						}
-
-						// The worst hack. Because Chosen keeps messing with the
-						// width of the text box, keep on resetting it to 100%
-						$input.css( 'width', '100%' );
-						$input.parent().css( 'width', '100%' );
-
-						suggestCategories( $input );
+					AFCH.setupMultiSelect( $afch.find( '#newCategories' ), {
+						label: 'Add categories',
+						placeholder: 'Start typing to add categories...',
+						sort: true,
+						suggest: ( prefix ) => AFCH.api.getCategoriesByPrefix( prefix )
 					} );
 
 					// Show bio options if Biography option checked
@@ -530,10 +398,9 @@
 
 		function showDeclineOptions() {
 			loadView( 'decline', {}, () => {
-				let $reasons, $commonSection, declineCounts,
-					pristineState = $afch.find( '#declineInputWrapper' ).html();
+				const pristineState = $afch.find( '#declineInputWrapper' ).html();
 
-				// pos is either 1 or 2, based on whether the chosen reason that
+				// pos is either 1 or 2, based on whether the selected reason that
 				// is triggering this update is first or second in the multi-select
 				// control
 				function updateTextfield( newPrompt, newPlaceholder, newValue, pos ) {
@@ -552,48 +419,19 @@
 					$wrapper.removeClass( 'hidden' );
 				}
 
-				// Copy most-used options to top of decline dropdown
-
-				declineCounts = AFCH.userData.get( 'decline-counts', false );
-
-				if ( declineCounts ) {
-					const declineList = $.map( declineCounts, ( _, key ) => key );
-
-					// Sort list in descending order (most-used at beginning)
-					declineList.sort( ( a, b ) => declineCounts[ b ] - declineCounts[ a ] );
-
-					$reasons = $afch.find( '#declineReason' );
-					$commonSection = $( '<optgroup>' )
-						.attr( 'label', 'Frequently used' )
-						.insertBefore( $reasons.find( 'optgroup' ).first() );
-
-					// Show the 5 most used options
-					$.each( declineList.splice( 0, 5 ), ( _, rationale ) => {
-						const $relevant = $reasons.find( 'option[value="' + rationale + '"]' );
-						$relevant.clone( true ).appendTo( $commonSection );
-					} );
-				}
-
-				// Set up jquery.chosen for the decline reason
-				$afch.find( '#declineReason' ).chosen( {
-					placeholder_text_multiple: 'Select one or more decline reasons...',
-					no_results_text: 'Whoops, no reasons matched your search. Type "custom" to add a custom rationale instead.',
-					search_contains: true,
-					inherit_select_classes: true,
-					max_selected_options: 2
+				const counts = AFCH.userData.get( 'decline-counts', {} );
+				AFCH.setupMultiSelect( $afch.find( '#declineReason' ), {
+					label: 'Decline reasons',
+					placeholder: 'Select up to two decline reasons...',
+					noResults: 'No matches. Type "custom" to enter a custom reason.',
+					frequent: Object.keys( counts ).sort( ( a, b ) => counts[ b ] - counts[ a ] ).slice( 0, 5 ),
+					limit: 2
 				} );
-
-				// Set up jquery.chosen for the reject reason
-				$afch.find( '#rejectReason' ).chosen( {
-					placeholder_text_multiple: 'Select one or more reject reasons...',
-					search_contains: true,
-					inherit_select_classes: true,
-					max_selected_options: 2
+				AFCH.setupMultiSelect( $afch.find( '#rejectReason' ), {
+					label: 'Reject reasons',
+					placeholder: 'Select up to two reject reasons...',
+					limit: 2
 				} );
-
-				// rejectReason starts off hidden by default, which makes the _chosen div
-				// display at 0px wide for some reason. We must manually fix this.
-				$afch.find( '#rejectReason_chosen' ).css( 'width', '350px' );
 
 				$afch.find( '#declineNotifyUser' ).on( 'change', function () {
 					$afch.find( '#inviteToTeahouseWrapper' ).toggleClass( 'hidden', !this.checked );
