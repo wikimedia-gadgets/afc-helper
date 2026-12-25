@@ -576,3 +576,15 @@ describe( 'AFCH.Text.cleanUp - {{Draft article}}', () => {
 		expect( new AFCH.Text( template + '\n' + article ).cleanUp( true ) ).toBe( article );
 	} );
 } );
+
+describe( 'AFCH.Text.updateShortDescription with {{Short description|none}}', () => {
+	it.each( [
+		[ 'keeps it if the field is left blank', '{{Short description|none}}\nLead.', '', '', '{{Short description|none}}\nLead.' ],
+		[ 'replaces it if a description is entered', '{{Short description|none}}\nLead.', '', 'New', '{{Short description|New}}\n\nLead.\n' ],
+		[ 'still removes a description that the reviewer deleted', '{{Short description|Old}}\nLead.', 'Old', '', 'Lead.' ]
+	] )( '%s', ( name, wikicode, existing, entered, expected ) => {
+		const text = new AFCH.Text( wikicode );
+		text.updateShortDescription( existing, entered );
+		expect( text.get() ).toBe( expected );
+	} );
+} );
