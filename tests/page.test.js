@@ -227,3 +227,37 @@ describe( 'AFCH.Page.getTemplates with a nested template at the start of a line'
 		expect( templates[ 0 ].params[ '1' ] ).toBe( 'See\n{{tl|foo}} for details. ~~~~' );
 	} );
 } );
+
+describe( 'AFCH.Page when a request fails', () => {
+	let originalApi;
+
+	beforeEach( () => {
+		originalApi = AFCH.api;
+		AFCH.api = {
+			get: () => $.Deferred().reject( 'api-error' ),
+			getCategories: () => $.Deferred().reject( 'api-error' )
+		};
+		jest.spyOn( AFCH.actions, 'getPageText' ).mockImplementation( () => $.Deferred().reject( 'api-error' ) );
+		jest.spyOn( AFCH.actions, 'editPage' ).mockImplementation( () => $.Deferred().reject( 'api-error' ) );
+	} );
+
+	afterEach( () => {
+		jest.restoreAllMocks();
+		AFCH.api = originalApi;
+	} );
+
+	it.each( [
+		[ 'edit', {} ],
+		[ 'getText', false ],
+		[ 'getTemplates' ],
+		[ 'getCategories', false ],
+		[ 'getCategories', true ],
+		[ 'getLastModifiedDate' ],
+		[ 'getLastEditor' ],
+		[ 'getCreator' ]
+	] )( '%s( %j ) rejects with the error', ( method, ...args ) => {
+		const onError = jest.fn();
+		new AFCH.Page( 'Example' )[ method ]( ...args ).fail( onError );
+		expect( onError ).toHaveBeenCalledWith( 'api-error' );
+	} );
+} );
