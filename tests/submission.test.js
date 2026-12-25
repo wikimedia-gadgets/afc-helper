@@ -98,7 +98,7 @@ describe( 'AFCH.Submission.loadDataFromTemplates()', () => {
 		const expectedOutput = [
 			[],
 			[
-				{ text: undefined, timestamp: 'unicorns' }
+				{ text: '', timestamp: 'unicorns' }
 			]
 		];
 		const output = ( new AFCH.Submission( new AFCH.Page( 'Test' ) ) ).loadDataFromTemplates( templates );
@@ -266,5 +266,28 @@ describe( 'AFCH.Submission.getSubmitter()', () => {
 				$.Deferred().reject( 'api-error' );
 		} );
 		await expect( submission.getSubmitter() ).rejects.toBe( 'api-error' );
+	} );
+} );
+
+describe( 'AFCH.Submission templates with whitespace after the name', () => {
+	it( 'recognizes submission and comment templates', () => {
+		const submission = new AFCH.Submission( new AFCH.Page( 'Test' ) );
+		const [ submissionTemplates, commentTemplates ] = submission.loadDataFromTemplates( [
+			{ target: 'AfC submission\n', params: { 1: 'd', ts: '20240101000000' } },
+			{ target: 'AfC comment ', params: { 1: 'Comment' } }
+		] );
+		expect( submissionTemplates ).toHaveLength( 1 );
+		expect( commentTemplates ).toHaveLength( 1 );
+	} );
+} );
+
+describe( 'AFCH.Submission comments without parameter 1', () => {
+	it.each( [
+		[ 'an equals sign', { 'See https://example.com/?a': 'b for details' }, '{{AfC comment|1=See https://example.com/?a=b for details}}' ],
+		[ 'no text', {}, '{{AfC comment|1=}}' ]
+	] )( 'keeps a comment with %s', ( name, params, expected ) => {
+		const submission = new AFCH.Submission( new AFCH.Page( 'Test' ) );
+		submission.loadDataFromTemplates( [ { target: 'AfC comment', params: params } ] );
+		expect( submission.makeWikicode() ).toContain( expected );
 	} );
 } );
