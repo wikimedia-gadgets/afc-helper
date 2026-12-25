@@ -7,45 +7,12 @@ const childProcess = require( 'child_process' );
 const fs = require( 'fs' );
 const http = require( 'http' );
 const process = require( 'process' );
+const { SCRIPTS, TEMPLATES } = require( './gadget-files.js' );
 
-const SCRIPT_FILES = {
-	'core-utils.js': 'src/js/core-utils.js',
-	'wikitext-utils.js': 'src/js/wikitext-utils.js',
-	'page.js': 'src/js/page.js',
-	'api-actions.js': 'src/js/api-actions.js',
-	'submission.js': 'src/js/submission.js',
-	'mos-order-position-finder.js': 'src/js/mos-order-position-finder.js',
-	'submission-text.js': 'src/js/submission-text.js',
-	'submission-warnings.js': 'src/js/submission-warnings.js',
-	'submission-actions.js': 'src/js/submission-actions.js',
-	'submission-forms.js': 'src/js/submission-forms.js',
-	'preferences.js': 'src/js/preferences.js',
-	'submission-panel.js': 'src/js/submission-panel.js',
-	'tpl-submissions.js': 'src/templates/tpl-submissions.html',
-	'core.js': 'src/js/core.js'
-};
-const GADGET_SCRIPTS = [
-	'src/afch.js',
-	'src/js/core.js',
-	'src/js/page.js',
-	'src/js/api-actions.js',
-	'src/js/core-utils.js',
-	'src/js/wikitext-utils.js',
-	'src/js/preferences.js',
-	'src/js/submission.js',
-	'src/js/mos-order-position-finder.js',
-	'src/js/submission-text.js',
-	'src/js/submission-warnings.js',
-	'src/js/submission-actions.js',
-	'src/js/submission-forms.js',
-	'src/js/submission-panel.js'
-];
 const DEPENDENCIES = [
 	'mediawiki.api', 'mediawiki.util', 'mediawiki.user', 'mediawiki.Title',
 	'mediawiki.Uri', 'mediawiki.storage', 'mediawiki.template.mustache', 'jquery.chosen'
 ];
-// A script suffix is the ending part of a requested script filename that matches one of the keys in SCRIPT_FILES. For example, if the requested filename is "afch-core.js", the script suffix would be "core.js".
-const SCRIPT_SUFFIXES = Object.keys( SCRIPT_FILES ).sort( ( a, b ) => b.length - a.length );
 
 if ( !fs.existsSync( 'node_modules/less' ) ) {
 	console.log( 'LESS is missing - installing dependencies with "npm install"...' );
@@ -60,7 +27,7 @@ console.log( `Serving AFCH on port ${ port } (Ctrl+C to stop). Now browse to htt
 Let us know if you see any errors: https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Articles_for_creation/Helper_script/Contributing#Need_help?` );
 
 function readFile( path ) {
-	// eslint-disable-next-line security/detect-non-literal-fs-filename -- Paths come from SCRIPT_FILES or GADGET_SCRIPTS.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename -- Paths come from gadget-files.js.
 	return fs.readFileSync( path, { encoding: 'utf-8' } );
 }
 
@@ -76,16 +43,8 @@ http.createServer( {}, async ( req, res ) => {
 
 	// This is probably the reverse of what happens to filenames in scripts/deploy.js
 	let content = '';
-	const scriptSuffix = SCRIPT_SUFFIXES.find( ( suffix ) => reqTitle.endsWith( suffix ) );
-	if ( scriptSuffix === 'core.js' ) {
-		content += readFile( SCRIPT_FILES[ scriptSuffix ] );
-		// enable mockItUp by default for testing
-		content = content.replace(
-			'mockItUp: AFCH.consts.mockItUp || false,',
-			'mockItUp: AFCH.consts.mockItUp || true,'
-		);
-	} else if ( scriptSuffix ) {
-		content += readFile( SCRIPT_FILES[ scriptSuffix ] );
+	if ( reqTitle.endsWith( TEMPLATES.page ) ) {
+		content = readFile( TEMPLATES.file );
 	} else if ( reqTitle.endsWith( '.css' ) ) {
 		try {
 			content += await compileLess();
@@ -96,7 +55,7 @@ http.createServer( {}, async ( req, res ) => {
 		}
 	} else if ( reqTitle.endsWith( '.js' ) ) {
 		// Serve the scripts together in the same order as the gadget definition.
-		content = GADGET_SCRIPTS.map( readFile ).join( '\n;\n' );
+		content = SCRIPTS.map( ( { file } ) => readFile( file ) ).join( '\n;\n' );
 		content = content.replace(
 			"AFCH.consts.scriptpath = mw.config.get( 'wgServer' ) + mw.config.get( 'wgScript' );",
 			`AFCH.consts.scriptpath = 'http://localhost:${ port }';`
