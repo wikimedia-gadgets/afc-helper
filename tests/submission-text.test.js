@@ -541,6 +541,30 @@ describe( 'AFCH.Text.removeAfcTemplates', () => {
 	} );
 } );
 
+describe( 'AFCH.Text.cleanUp - punctuation after references', () => {
+	it.each( [
+		[ 'does not move it to a reference in another paragraph', 'First.<ref>a</ref>\n\nSecond<ref>b</ref>.', 'First.<ref>a</ref>\n\nSecond.<ref>b</ref>' ],
+		[ 'does not move it to an earlier reference on the same line', 'One<ref>a</ref> two<ref>b</ref>.', 'One<ref>a</ref> two.<ref>b</ref>' ],
+		[ 'handles references that contain URLs and templates', 'One<ref>{{cite web|url=http://a.b/c}}</ref>.\nTwo<ref name="x/y">http://a.b/c</ref>,', 'One.<ref>{{cite web|url=http://a.b/c}}</ref>\nTwo,<ref name="x/y">http://a.b/c</ref>' ],
+		[ 'moves it before all adjacent references', 'One<ref>a</ref><ref name="b" />.', 'One.<ref>a</ref><ref name="b" />' ],
+		[ 'keeps all of the punctuation', 'One<ref>a</ref>?!', 'One?!<ref>a</ref>' ],
+		[ 'does not add punctuation twice', 'One.<ref>a</ref>.', 'One.<ref>a</ref>.' ],
+		[ 'ignores punctuation in the middle of a line', 'One<ref>a</ref>, two', 'One<ref>a</ref>, two' ]
+	] )( '%s', ( name, wikicode, expected ) => {
+		expect( new AFCH.Text( wikicode ).cleanUp( false ) ).toBe( expected );
+	} );
+
+	it.each( [
+		[ 'unclosed references', '<ref>'.repeat( 5000 ) ],
+		[ 'adjacent references', '<ref>a</ref>'.repeat( 5000 ) + 'x' ],
+		[ 'spaces', 'a' + ' '.repeat( 5000 ) + '<ref>a</ref>' ]
+	] )( 'quickly handles many %s', ( name, wikicode ) => {
+		const start = Date.now();
+		new AFCH.Text( '' ).movePunctuationBeforeRefs( wikicode );
+		expect( Date.now() - start ).toBeLessThan( 2000 );
+	} );
+} );
+
 describe( 'AFCH.Text.cleanUp - {{Draft article}}', () => {
 	it.each( [
 		'{{Draft article|subject=bio}}',
