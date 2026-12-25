@@ -552,6 +552,22 @@
 					$wrapper.removeClass( 'hidden' );
 				}
 
+				function setSubmitButton( isEnabled, text ) {
+					$afch.find( '#afchSubmitForm' )
+						.toggleClass( 'disabled', !isEnabled )
+						.css( 'pointer-events', isEnabled ? 'auto' : 'none' )
+						.text( text );
+				}
+
+				function validateCopyvioUrls() {
+					const $urls = $afch.find( '#cvUrlTextarea' ),
+						text = $urls.val().trim(),
+						numUrls = text ? text.split( '\n' ).length : 0,
+						isValid = numUrls >= 1 && numUrls <= 3;
+					$urls.toggleClass( 'bad-input', !isValid );
+					setSubmitButton( isValid, isValid ? 'Decline submission' : 'Please enter between one and three URLs!' );
+				}
+
 				// Copy most-used options to top of decline dropdown
 
 				declineCounts = AFCH.userData.get( 'decline-counts', false );
@@ -609,24 +625,8 @@
 								$afch.find( '#cvUrlWrapper' ).removeClass( 'hidden' );
 								$afch.add( '#csdWrapper' ).removeClass( 'hidden' );
 
-								$afch.find( '#cvUrlTextarea' ).on( 'keyup', function () {
-									let text = $( this ).val(),
-										numUrls = text ? text.split( '\n' ).length : 0,
-										$submitButton = $afch.find( '#afchSubmitForm' );
-									if ( numUrls >= 1 && numUrls <= 3 ) {
-										$( this ).removeClass( 'bad-input' );
-										$submitButton
-											.removeClass( 'disabled' )
-											.css( 'pointer-events', 'auto' )
-											.text( 'Decline submission' );
-									} else {
-										$( this ).addClass( 'bad-input' );
-										$submitButton
-											.addClass( 'disabled' )
-											.css( 'pointer-events', 'none' )
-											.text( 'Please enter between one and three URLs!' );
-									}
-								} );
+								$afch.find( '#cvUrlTextarea' ).on( 'keyup', validateCopyvioUrls );
+								validateCopyvioUrls();
 
 								// Check if there's an OTRS notice
 								new AFCH.Page( 'Draft talk:' + afchSubmission.shortTitle ).getText( /* usecache */ false ).done( ( text ) => {
@@ -672,6 +672,7 @@
 
 					// Reset to a pristine state :)
 					$afch.find( '#declineInputWrapper' ).html( pristineState );
+					setSubmitButton( true, 'Decline submission' );
 
 					// If there are special options to be displayed for each
 					// particular decline reason, load them now
@@ -746,6 +747,12 @@
 					$afch.find( '#rejectInputWrapper' ).toggleClass( 'hidden', declineOrReject === 'decline' );
 					$afch.find( '#declineNotifyWrapper' ).toggleClass( 'hidden2', declineOrReject === 'reject' );
 					$afch.find( '#rejectNotifyWrapper' ).toggleClass( 'hidden2', declineOrReject === 'decline' );
+
+					// The copyvio URLs only matter when declining
+					setSubmitButton( true, 'Decline submission' );
+					if ( declineOrReject === 'decline' && ( $afch.find( '#declineReason' ).val() || [] ).includes( 'cv' ) ) {
+						validateCopyvioUrls();
+					}
 				} );
 			} ); // End loadView callback
 
