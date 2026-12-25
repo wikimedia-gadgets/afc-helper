@@ -245,10 +245,112 @@
 		}
 	}
 
+	/* Searchable multi-selects */
+
+	.afch-multiselect {
+		position: relative;
+		display: inline-block;
+		vertical-align: middle;
+		box-sizing: border-box;
+		width: 350px;
+		max-width: 100%;
+		padding: 3px;
+		border: 1px solid var(--border-color-base, #a2a9b1);
+		border-radius: 2px;
+		background: var(--background-color-base, white);
+		color: var(--color-base, #202122);
+		text-align: left;
+		font-size: 14px;
+
+		&:focus-within {
+			border-color: var(--color-progressive, #36c);
+		}
+
+		input {
+			box-sizing: border-box;
+			width: 100%;
+			padding: 4px;
+			color: inherit;
+			background: transparent;
+			font: inherit;
+			border: 0;
+		}
+
+		button {
+			position: relative;
+			font: inherit;
+			color: inherit;
+			background: var(--background-color-neutral, #eaecf0);
+			border: 0;
+			border-radius: 3px;
+			margin: 2px;
+			padding: 3px 24px 3px 7px;
+			max-width: calc(100% - 4px);
+			overflow-wrap: break-word;
+			text-align: left;
+			cursor: pointer;
+
+			&::after {
+				content: '×';
+				position: absolute;
+				right: 7px;
+				top: 50%;
+				transform: translateY(-50%);
+				font-weight: bold;
+			}
+
+			&:hover {
+				background: var(--background-color-interactive, #dadde3);
+			}
+		}
+	}
+
+	.decline .afch-multiselect {
+		width: 600px;
+	}
+
+	.afch-results {
+		position: absolute;
+		top: 100%;
+		left: -1px;
+		right: -1px;
+		z-index: 10;
+		max-height: 240px;
+		overflow-y: auto;
+		overflow-wrap: break-word;
+		background: inherit;
+		border: 1px solid var(--border-color-base, #a2a9b1);
+		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+		padding: 4px;
+
+		strong, [role="option"] {
+			display: block;
+			padding: 5px 8px;
+		}
+
+		mark {
+			background: transparent;
+			color: inherit;
+			text-decoration: underline;
+		}
+
+		[role="option"] {
+			cursor: pointer;
+
+			&[aria-selected="true"] {
+				background: var(--background-color-progressive-subtle, #eaf3ff);
+			}
+		}
+	}
+
 	/* ACCEPT */
 
 	.accept {
 		.ThemedPanel(@green);
+
+		.afch-multiselect {
+			margin-top: 10px;
+		}
 
 		.afch-label {
 			margin-top: 12px;
@@ -265,34 +367,22 @@
 			color: @red;
 		}
 
+		#newAssessment {
+			width: 140px;
+			padding: 4px;
+		}
+
 		#stubSorterContainer {
 			display: inline-block;
+			width: 350px;
+			max-width: 100%;
+			vertical-align: middle;
 		}
 
 		#stub-sorter-save {
 			display: none;
 		}
-
-		.chzn-container {
-			margin-top: 10px;
-			vertical-align: bottom;
-		}
-
-		/* Supplement jquery.chosen hackery; this is for the "manually add project" link. */
-		#newWikiProjects_chzn a {
-			cursor: pointer;
-		}
-
-		/*
-			Since we are hacking this dynamic suggestion feature into
-			jquery.chosen, we have to manually set the width of the input.
-			(see "Offer dynamic category suggestions" in submissions.js)
-		*/
-		#newCategories_chzn input {
-			width: 350px !important;
-		}
 	}
-
 
 	/* DECLINE */
 
