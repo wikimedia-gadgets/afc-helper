@@ -4,6 +4,7 @@
 
 /* eslint-env jest, node */
 
+const { search, press, flushLookup } = require( './lookup.js' );
 const fs = require( 'fs' );
 const path = require( 'path' );
 
@@ -85,22 +86,18 @@ describe( 'gadget startup', () => {
 } );
 
 describe( 'submission actions', () => {
-	let originalSubmission, OriginalPage, originalFlag, originalChosen,
+	let originalSubmission, OriginalPage, originalFlag,
 		originalConsts, originalPrefs, originalPreferences, originalApi, editPage, getCategories;
 
 	beforeEach( () => {
 		originalSubmission = AFCH.Submission;
 		OriginalPage = AFCH.Page;
 		originalFlag = inUnitTestEnvironment;
-		originalChosen = $.fn.chosen;
 		originalConsts = AFCH.consts;
 		originalPrefs = AFCH.prefs;
 		originalPreferences = AFCH.preferences;
 		originalApi = AFCH.api;
 		inUnitTestEnvironment = undefined;
-		$.fn.chosen = function () {
-			return this;
-		};
 
 		document.body.innerHTML = '<div id="mw-content-text"></div>';
 		AFCH.consts = {
@@ -172,6 +169,7 @@ describe( 'submission actions', () => {
 	} );
 
 	afterEach( () => {
+		$( '.afch-multiselect' ).trigger( 'afch-unmount' );
 		$( document ).off( 'ajaxStop' );
 		jest.restoreAllMocks();
 		AFCH.Submission = originalSubmission;
@@ -181,7 +179,6 @@ describe( 'submission actions', () => {
 		AFCH.preferences = originalPreferences;
 		AFCH.api = originalApi;
 		inUnitTestEnvironment = originalFlag;
-		$.fn.chosen = originalChosen;
 	} );
 
 	it( 'requests the submissions template at its deployed page name', async () => {
@@ -640,6 +637,79 @@ describe( 'submission actions', () => {
 			second.resolve( 'Second reason' );
 			expect( $preview.text() ).toBe( 'Second reason' );
 			expect( $preview.find( '.afch-spinner' ) ).toHaveLength( 0 );
+		} );
+
+		it( 'matches group headings and highlights matching option text', async () => {
+			await waitFor( () => $( '#afch-launch' ).length );
+			$( '#afch-launch' ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			$( '#afchDecline' ).trigger( 'click' );
+			await waitFor( () => $( '#declineReason-search' ).length );
+
+			const $input = $( '#declineReason-search' );
+			await search( $input, 'ArTiCle' );
+			const $list = $( '#declineReason + .afch-multiselect .cdx-menu__listbox' );
+			expect( $list.find( '.cdx-menu__group__label' ).text() ).toBe( 'Duplicate articles' );
+			expect( $list.find( '[role=option]' ) ).toHaveLength( 3 );
+			const $matches = $list.find( '.cdx-search-result-title__match' ).not( ':empty' );
+			expect( $matches ).toHaveLength( 2 );
+			expect( $matches.first().text() ).toBe( 'article' );
+			$list.find( '[role=option]' ).last().trigger( 'click' );
+			expect( $( '#declineReason' ).val() ).toEqual( [ 'dup' ] );
+
+			await flushLookup();
+			await search( $input, 'Duplicate articles' );
+			expect( $list.find( '[aria-checked=true]' ).text() ).toContain( 'dup -' );
+			await search( $input, 'article.*' );
+			expect( $list.find( '.cdx-menu__no-results' ) ).toHaveLength( 1 );
+			await search( $input, '' );
+			expect( $list.find( '.cdx-search-result-title__match' ).text() ).toBe( '' );
+		} );
+
+		it( 'supports keyboard search, frequent reasons, and a two-reason limit', async () => {
+			AFCH.userData.get.mockImplementation( ( key, fallback ) => key === 'decline-counts' ? { adv: 4, bio: 1 } : fallback );
+			await waitFor( () => $( '#afch-launch' ).length );
+			$( '#afch-launch' ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			$( '#afchDecline' ).trigger( 'click' );
+			await waitFor( () => $( '#declineReason-search' ).length );
+
+			const $input = $( '#declineReason-search' ).trigger( 'focus' );
+			const $list = $( '#declineReason + .afch-multiselect .cdx-menu__listbox' );
+			expect( $list.find( '.cdx-menu__group__label' ).first().text() ).toBe( 'Frequently used' );
+			await search( $input, 'frequent' );
+			expect( $list.find( '.cdx-menu__group__label' ).text() ).toBe( 'Frequently used' );
+			const $options = $list.find( '[role=option]' );
+			expect( $options ).toHaveLength( 2 );
+			await press( $input, 'ArrowDown' );
+			expect( $input.attr( 'aria-activedescendant' ) ).toBe( $options[ 0 ].id );
+			await press( $input, 'Enter' );
+			expect( $( '#declineReason' ).val() ).toEqual( [ 'adv' ] );
+			expect( $( '#declineTextarea' ).hasClass( 'hidden' ) ).toBe( false );
+			await search( $input, 'duplicate of another' );
+			await press( $input, 'ArrowDown' );
+			await press( $input, 'Enter' );
+			expect( $( '#declineReason' ).val() ).toEqual( [ 'adv', 'dup' ] );
+			expect( $( '#textfieldWrapper2' ).hasClass( 'hidden' ) ).toBe( false );
+			expect( $input.attr( 'placeholder' ) ).toBe( 'Two reasons selected' );
+			expect( $input.attr( 'aria-expanded' ) ).toBe( 'false' );
+			expect( $input.attr( 'maxlength' ) ).toBe( '0' );
+			const $chips = $( '#declineReason + .afch-multiselect .cdx-input-chip' );
+			expect( $chips.length ).toBe( 2 );
+			$chips.last().find( 'button' ).trigger( 'click' );
+			await flushLookup();
+			expect( $( '#declineReason' ).val() ).toEqual( [ 'adv' ] );
+			await search( $input, 'xyz' );
+			expect( $list.text() ).toContain( 'custom' );
+			expect( $input.attr( 'aria-activedescendant' ) ).toBeUndefined();
+			await press( $input, 'Escape' );
+			expect( $input.attr( 'aria-expanded' ) ).toBe( 'false' );
+
+			$( '#declineRejectReject' ).trigger( 'click' );
+			await search( $( '#rejectReason-search' ), 'hoax' );
+			$( '#rejectReason + .afch-multiselect .cdx-menu__listbox [role=option]' ).trigger( 'click' );
+			expect( $( '#rejectReason' ).val() ).toEqual( [ 'j' ] );
+			expect( $( '#rejectTextarea' ).hasClass( 'hidden' ) ).toBe( false );
 		} );
 
 		it( 'hides the invitation option without changing it when notification is unticked', async () => {

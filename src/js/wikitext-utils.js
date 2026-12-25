@@ -264,7 +264,7 @@
 		 * @param {string} newAssessment Value of "Article assessment" dropdown list, or "" if blank
 		 * @param {number} revId Revision ID of the draft that is being accepted
 		 * @param {boolean} isBiography Value of the "Is the article a biography?" check box
-		 * @param {Array} wikiProjectsToAddOrKeep Value of the "Add WikiPrjects" part of the form. The <input> is a chips interface called jquery.chosen. Note that if there are existing WikiProject banners on the page, the form will auto-add those to the "Add WikiProjects" part of the form when it first loads.
+		 * @param {Array} wikiProjectsToAddOrKeep Selected WikiProject template names, including existing banners kept on the talk page.
 		 * @param {string} lifeStatus Value of "Is the subject alive?" dropdown list ("unknown", "living", "dead")
 		 * @param {string} subjectName Value of the "Subject name (last, first)" text input, or "" if blank
 		 * @param {Array} [removedWikiProjects] Template names explicitly removed from the form

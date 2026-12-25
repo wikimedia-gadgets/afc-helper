@@ -11,7 +11,7 @@ const { SCRIPTS, TEMPLATES } = require( './gadget-files.js' );
 
 const DEPENDENCIES = [
 	'mediawiki.api', 'mediawiki.util', 'mediawiki.user', 'mediawiki.Title',
-	'mediawiki.Uri', 'mediawiki.storage', 'mediawiki.template.mustache', 'jquery.chosen'
+	'mediawiki.Uri', 'mediawiki.storage', 'mediawiki.template.mustache'
 ];
 
 if ( !fs.existsSync( 'node_modules/less' ) ) {

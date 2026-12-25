@@ -245,10 +245,28 @@
 		}
 	}
 
+	/* Searchable multi-selects */
+
+	.afch-multiselect {
+		display: inline-block;
+		vertical-align: middle;
+		width: 350px;
+		max-width: 100%;
+		text-align: left;
+	}
+
+	.decline .afch-multiselect {
+		width: 600px;
+	}
+
 	/* ACCEPT */
 
 	.accept {
 		.ThemedPanel(@green);
+
+		.afch-multiselect {
+			margin-top: 10px;
+		}
 
 		.afch-label {
 			margin-top: 12px;
@@ -265,34 +283,22 @@
 			color: @red;
 		}
 
+		#newAssessment {
+			width: 140px;
+			padding: 4px;
+		}
+
 		#stubSorterContainer {
 			display: inline-block;
+			width: 350px;
+			max-width: 100%;
+			vertical-align: middle;
 		}
 
 		#stub-sorter-save {
 			display: none;
 		}
-
-		.chzn-container {
-			margin-top: 10px;
-			vertical-align: bottom;
-		}
-
-		/* Supplement jquery.chosen hackery; this is for the "manually add project" link. */
-		#newWikiProjects_chzn a {
-			cursor: pointer;
-		}
-
-		/*
-			Since we are hacking this dynamic suggestion feature into
-			jquery.chosen, we have to manually set the width of the input.
-			(see "Offer dynamic category suggestions" in submissions.js)
-		*/
-		#newCategories_chzn input {
-			width: 350px !important;
-		}
 	}
-
 
 	/* DECLINE */
 
