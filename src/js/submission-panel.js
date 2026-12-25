@@ -133,7 +133,6 @@
 		setMessages();
 
 		const submissionActions = new AFCH.SubmissionActions( {
-			$afch: $afch,
 			page: afchPage,
 			submission: afchSubmission,
 			prepareForProcessing: prepareForProcessing

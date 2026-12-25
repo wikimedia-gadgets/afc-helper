@@ -332,3 +332,24 @@ describe( 'AFCH.SubmissionForms', () => {
 		} ) );
 	} );
 } );
+
+describe( 'AFCH.SubmissionForms patrol option', () => {
+	const createSubmissionForm = require( './helpers/submission-form.js' );
+
+	it.each( [ [ true, 1 ], [ false, 0 ] ] )( 'if the page has a patrol link: %s, shows %i options', async ( hasLink, expected ) => {
+		const { $panel, forms, restore } = createSubmissionForm();
+		const $link = $( '<div>' ).toggleClass( 'patrollink', hasLink ).appendTo( document.body );
+		try {
+			forms.showAcceptOptions();
+			for ( let i = 0; i < 200 && !$panel.find( '#newTitle' ).length; i++ ) {
+				await new Promise( ( resolve ) => {
+					setTimeout( resolve, 10 );
+				} );
+			}
+			expect( $panel.find( '#patrolPage' ) ).toHaveLength( expected );
+		} finally {
+			$link.remove();
+			restore();
+		}
+	} );
+} );

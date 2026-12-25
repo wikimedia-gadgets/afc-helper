@@ -359,3 +359,37 @@ Lead.
 		} );
 	} );
 } );
+
+describe( 'AFCH.SubmissionActions patrolling an accepted page', () => {
+	it( 'uses the patrol link in the page', () => {
+		const OriginalPage = AFCH.Page, originalApi = AFCH.api, originalConsts = AFCH.consts;
+		AFCH.Page = function ( title ) {
+			OriginalPage.call( this, title );
+			this.edit = jest.fn();
+			this.getText = () => $.Deferred();
+		};
+		AFCH.api = { get: () => $.Deferred() };
+		AFCH.consts = { user: 'Reviewer', actionTags: {} };
+		jest.spyOn( AFCH.actions, 'movePage' ).mockReturnValue( $.Deferred().resolve( { to: 'Example' } ) );
+		const patrolRcid = jest.spyOn( AFCH.actions, 'patrolRcid' ).mockImplementation( () => {} );
+		const $link = $( '<div>' ).addClass( 'patrollink' )
+			.append( $( '<a>' ).attr( 'href', 'https://en.wikipedia.org/w/index.php?title=Draft:Example&action=markpatrolled&rcid=123' ) )
+			.appendTo( document.body );
+
+		try {
+			new AFCH.SubmissionActions( {
+				$afch: $( '<div>' ),
+				page: { rawTitle: 'Draft:Example', additionalData: {} },
+				submission: { getSubmitter: () => $.Deferred() },
+				prepareForProcessing: jest.fn()
+			} ).handleAccept( { afchText: new AFCH.Text( 'Lead.' ), newTitle: 'Example', existingWikiProjects: [], patrolPage: true } );
+			expect( patrolRcid ).toHaveBeenCalledWith( '123', 'Example' );
+		} finally {
+			$link.remove();
+			jest.restoreAllMocks();
+			AFCH.Page = OriginalPage;
+			AFCH.api = originalApi;
+			AFCH.consts = originalConsts;
+		}
+	} );
+} );
