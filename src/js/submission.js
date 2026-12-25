@@ -102,11 +102,16 @@
 					params: template.params
 				} );
 			} else if ( name === 'afc comment' ) {
+				let text = template.params[ '1' ];
+				if ( text === undefined ) {
+					// If the comment contains an equals sign, the text before it is parsed as a parameter name
+					text = Object.keys( template.params ).map( ( key ) => key + '=' + template.params[ key ] ).join( '|' );
+				}
 				commentTemplates.push( {
 					// If we can't find a timestamp, set it to unicorns, because everyone
 					// knows that unicorns always come first.
-					timestamp: AFCH.parseForTimestamp( template.params[ '1' ], /* mwstyle */ true ) || 'unicorns',
-					text: template.params[ '1' ]
+					timestamp: AFCH.parseForTimestamp( text, /* mwstyle */ true ) || 'unicorns',
+					text: text
 				} );
 			}
 		} );

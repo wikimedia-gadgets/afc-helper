@@ -64,7 +64,7 @@
 			// Not removed if the |text= parameter is present, which could contain
 			// arbitrary wikitext and therefore makes the end of the template harder
 			// to detect
-			text = text.replace( /\{\{Draft(?!\|\s*text\s*=)(?: article(?!\|\s*text\s*=)(?:\|(?:subject=)?[^|]+)?|\|(?:subject=)?[^|]+)?\}\}/gi, '' );
+			text = text.replace( /\{\{Draft(?!\|\s*text\s*=)(?: article(?!\|\s*text\s*=)(?:\|(?:subject=)?[^|{}]+)?|\|(?:subject=)?[^|{}]+)?\}\}/gi, '' );
 
 			// Uncomment cats and templates
 			text = text.replace( /\[\[:Category:/gi, '[[Category:' );
@@ -144,7 +144,7 @@
 		text = text.replace( /[ \t]*(<\s*ref(?:(?:\s*(?:name\s*=|group\s*=)+)?\s*(?=\S).*\/[^/]+|[^/]+)>)[ \t]*$/gim, '$1' );
 
 		// Move punctuation before <ref> tags
-		text = text.replace( /\s*(<\s*ref(?:\s*(?:name\s*=|group\s*=)+)?\s*(?=\S).*\/>|<\s*ref[^/]*>(?:<[^<>]*>|[^><])*<\/\s*ref\s*>)[ \t]*([.!?,;:])+$/gim, '$2$1' );
+		text = this.movePunctuationBeforeRefs( text );
 
 		// Replace {{http://example.com/foo}} with "* http://example.com/foo" (common newbie error)
 		text = text.replace( /\n\{\{(http[s]?|ftp[s]?|irc|gopher|telnet):\/\/(.*?)\}\}/gi, '\n* $1://$3' );
@@ -155,6 +155,41 @@
 		this.removeExcessNewlines();
 
 		return this.text;
+	};
+
+	/**
+	 * Moves punctuation at the end of a line to before the <ref> tags that it follows, for example "Text<ref>a</ref>." -> "Text.<ref>a</ref>"
+	 *
+	 * @param {string} text
+	 * @return {string}
+	 */
+	AFCH.Text.prototype.movePunctuationBeforeRefs = function ( text ) {
+		const openingTag = '<\\s*ref\\b(?:[^<>/]|/(?!>))*',
+			ref = '(?:' + openingTag + '/>|' + openingTag + '>(?:(?!<\\s*/?\\s*ref\\b)[\\s\\S])*<\\s*/\\s*ref\\s*>)',
+			// One or more adjacent references, then any punctuation
+			refsRegex = new RegExp( '((?:' + ref + '[ \\t]*)+)([.!?,;:]*)', 'gi' );
+		let result = '',
+			offset = 0,
+			match;
+
+		while ( ( match = refsRegex.exec( text ) ) !== null ) {
+			let end = match.index;
+			while ( end > offset && ( text[ end - 1 ] === ' ' || text[ end - 1 ] === '\t' ) ) {
+				end--;
+			}
+
+			const punctuation = match[ 2 ],
+				isEndOfLine = /^[ \t]*(?:\r?\n|$)/.test( text.slice( refsRegex.lastIndex ) ),
+				// Nothing to move the punctuation to, or there is already punctuation there
+				isAfterText = end > offset && !/[\r\n.!?,;:]/.test( text[ end - 1 ] );
+
+			if ( punctuation && isEndOfLine && isAfterText ) {
+				result += text.slice( offset, end ) + punctuation + match[ 1 ].trim();
+				offset = refsRegex.lastIndex;
+			}
+		}
+
+		return result + text.slice( offset );
 	};
 
 	/**
