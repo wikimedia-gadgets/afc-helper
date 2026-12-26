@@ -503,7 +503,7 @@
 				if ( data.csdSubmission ) {
 					AFCH.actions.logCSD( {
 						title: afchPage.rawTitle,
-						reason: declineReason === 'cv' ? '[[WP:G12]] ({{tl|db-copyvio}})' :
+						reason: declineReason === 'cv' || declineReason2 === 'cv' ? '[[WP:G12]] ({{tl|db-copyvio}})' :
 							'{{tl|db-reason}} ([[WP:AFC|Articles for creation]])',
 						usersNotified: notifyUser ? [ submitter ] : []
 					} );
