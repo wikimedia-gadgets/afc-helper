@@ -359,3 +359,47 @@ Lead.
 		} );
 	} );
 } );
+
+describe( 'AFCH.SubmissionActions rejecting after filling in the decline options', () => {
+	afterEach( () => {
+		jest.restoreAllMocks();
+	} );
+
+	it.each( [
+		[ 'a custom reason', { declineReason: [ 'bio', 'reason' ], declineReasonTexts: [ 'bio', 'custom' ], declineTextarea: 'Stale text' } ],
+		[ 'a copyvio', { declineReason: [ 'cv' ], declineReasonTexts: [ 'cv' ], cvUrlTextarea: 'https://stale.example', csdSubmission: true } ],
+		[ 'a text field', { declineReason: [ 'dup' ], declineReasonTexts: [ 'dup' ], declineTextfield: 'Stale text', declineTextfield2: 'Stale text' } ]
+	] )( 'ignores %s', ( name, declineOptions ) => {
+		const originalConsts = AFCH.consts;
+		AFCH.consts = { user: 'Reviewer', actionTags: {} };
+		jest.spyOn( AFCH.userData, 'get' ).mockReturnValue( {} );
+		jest.spyOn( AFCH.userData, 'set' ).mockImplementation( () => {} );
+		jest.spyOn( AFCH.actions, 'logAfc' ).mockImplementation( () => {} );
+		const logCSD = jest.spyOn( AFCH.actions, 'logCSD' ).mockImplementation( () => {} );
+		const submission = new AFCH.Submission( new AFCH.Page( 'Draft:Example' ) );
+		submission.getSubmitter = () => $.Deferred().resolve( 'Author' );
+		const page = { edit: jest.fn(), additionalData: {} };
+
+		try {
+			new AFCH.SubmissionActions( {
+				$afch: $( '<div>' ),
+				page: page,
+				submission: submission,
+				prepareForProcessing: jest.fn()
+			} ).handleDecline( $.extend( {
+				afchText: new AFCH.Text( 'Lead.' ),
+				declineRejectWrapper: 'reject',
+				rejectReason: [ 'n' ],
+				rejectReasonTexts: [ 'not notable' ]
+			}, declineOptions ) );
+		} finally {
+			AFCH.consts = originalConsts;
+		}
+
+		const edit = page.edit.mock.calls[ 0 ][ 0 ];
+		expect( edit.summary ).toBe( 'Rejecting submission: not notable' );
+		expect( edit.contents ).toContain( '{{AfC submission|d|n|' );
+		expect( edit.contents ).not.toMatch( /stale|db-g12|details2/i );
+		expect( logCSD ).not.toHaveBeenCalled();
+	} );
+} );
