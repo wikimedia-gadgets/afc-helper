@@ -93,3 +93,38 @@ describe( 'AFCH.getSubmissionWarnings', () => {
 		expect( warnings.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'AFCH.getSubmissionWarnings malformed references', () => {
+	it( 'shows the details once and then toggles them', async () => {
+		const originalApi = AFCH.api, originalConsts = AFCH.consts;
+		AFCH.consts = { pagename: 'Draft:Example', user: 'Reviewer' };
+		AFCH.api = {
+			get: ( request ) => $.Deferred().resolve( request.action === 'pagetriagelist' ?
+				{ pagetriagelist: { pages: [] } } : { query: { logevents: [], blocks: [] } } )
+		};
+		const $container = $( '<div>' ).appendTo( document.body );
+
+		try {
+			const warnings = await new Promise( ( resolve ) => {
+				AFCH.getSubmissionWarnings( {
+					page: { getText: () => $.Deferred().resolve( 'Text<ref>Source<ref>\n{{reflist}}' ) },
+					submission: { shortTitle: 'Example', params: {}, getSubmitter: () => $.Deferred().resolve( 'Author' ) },
+					views: {},
+					onUnmark: () => {}
+				} ).done( resolve );
+			} );
+			$container.append( warnings );
+			const $link = $container.find( '.afch-warning' ).filter( ( _, warning ) => $( warning ).text().includes( 'malformed' ) ).find( 'a' );
+			$link.trigger( 'click' );
+			const isHidden = $container.find( '.malformed-refs' ).hasClass( 'hidden' );
+			$link.trigger( 'click' );
+			expect( $container.find( '.malformed-refs' ) ).toHaveLength( 1 );
+			expect( $container.find( '.malformed-refs' ).hasClass( 'hidden' ) ).toBe( !isHidden );
+		} finally {
+			$container.remove();
+			$( document ).off( 'click', '.malformed-refs-toggle' );
+			AFCH.api = originalApi;
+			AFCH.consts = originalConsts;
+		}
+	} );
+} );

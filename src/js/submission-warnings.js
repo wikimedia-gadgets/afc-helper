@@ -72,7 +72,7 @@
 				// <ref>1<ref> instead of <ref>1</ref> detection
 				if ( malformedRefs.length ) {
 					addWarning( 'The submission contains malformed <ref> tags.', 'View details', function () {
-						const $warningDiv = $( this ).parent();
+						const $warningDiv = $( this ).addClass( 'malformed-refs-toggle' ).parent();
 						const $malformedRefWrapper = $( '<div>' )
 							.addClass( 'malformed-refs' )
 							.appendTo( $warningDiv );
@@ -86,7 +86,7 @@
 						} );
 
 						// Now change the "View details" link to behave as a normal toggle for .malformed-refs
-						AFCH.makeToggle( '.malformed-refs-toggle', '.malformed-refs', 'View details', 'Hide details' );
+						AFCH.makeToggle( '.malformed-refs-toggle', '.malformed-refs', '(View details)', '(Hide details)' );
 
 						return false;
 					} );
