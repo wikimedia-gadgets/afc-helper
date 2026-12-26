@@ -305,13 +305,14 @@
 				return false;
 			}
 
-			date = new Date();
-			date.setUTCFullYear( match[ 5 ] );
-			date.setUTCMonth( mw.config.get( 'wgMonthNames' ).indexOf( match[ 4 ] ) - 1 ); // stupid javascript
-			date.setUTCDate( match[ 3 ] );
-			date.setUTCHours( match[ 1 ] );
-			date.setUTCMinutes( match[ 2 ] );
-			date.setUTCSeconds( 0 );
+			// Set all of the parts at once. Changing the month of an existing date can overflow into the next month.
+			date = new Date( Date.UTC(
+				match[ 5 ],
+				mw.config.get( 'wgMonthNames' ).indexOf( match[ 4 ] ) - 1, // stupid javascript
+				match[ 3 ],
+				match[ 1 ],
+				match[ 2 ]
+			) );
 
 			if ( mwstyle ) {
 				return AFCH.dateToMwTimestamp( date );
