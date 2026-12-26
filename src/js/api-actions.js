@@ -8,6 +8,7 @@
 			failEdit: function ( err, deferred, status ) {
 				deferred.reject( err );
 				status.update( 'Error while saving $1: ' + AFCH.errorToHtml( err ) );
+				AFCH.status.markAsFailed();
 			},
 
 			postEdit: function ( request, options, deferred, status ) {
@@ -285,11 +286,13 @@
 						} else {
 							// FIXME: get detailed error info from API result??
 							status.update( 'Error moving $1 to $2: ' + AFCH.errorToHtml( data.error ) );
+							AFCH.status.markAsFailed();
 							deferred.reject( data.error );
 						}
 					} )
 					.fail( ( err ) => {
 						status.update( 'Error moving $1 to $2: ' + AFCH.errorToHtml( err ) );
+						AFCH.status.markAsFailed();
 						deferred.reject( err );
 					} );
 

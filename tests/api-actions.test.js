@@ -190,3 +190,41 @@ describe( 'AFCH.actions edit tags', () => {
 		expect( AFCH.api.postWithEditToken.mock.calls[ 0 ][ 0 ].tags ).toBe( 'AFCH' );
 	} );
 } );
+
+describe( 'AFCH.actions failures', () => {
+	let originalApi, originalPrefs, originalConsts, $finishedText;
+
+	beforeEach( () => {
+		originalApi = AFCH.api;
+		originalPrefs = AFCH.prefs;
+		originalConsts = AFCH.consts;
+		AFCH.api = { postWithEditToken: () => $.Deferred().reject( 'protectedpage' ) };
+		AFCH.prefs = {};
+		AFCH.consts = { tag: 'AFCH', pagelink: '', nullstatus: { update: () => {} } };
+		$finishedText = $( '<span>' ).attr( 'id', 'afchFinishedText' ).appendTo( document.body );
+		AFCH.status.init( document.body );
+		$finishedText.text( AFCH.status.getFinishedText() );
+	} );
+
+	afterEach( () => {
+		$finishedText.remove();
+		AFCH.status.$container.remove();
+		AFCH.status.$container = false;
+		AFCH.api = originalApi;
+		AFCH.prefs = originalPrefs;
+		AFCH.consts = originalConsts;
+	} );
+
+	it.each( [
+		[ 'edit', () => AFCH.actions.editPage( 'Example', { contents: '', hide: true } ) ],
+		[ 'move', () => AFCH.actions.movePage( 'Draft:Example', 'Example', '', {}, true ) ]
+	] )( 'changes the final message after a failed %s, until the next action', ( name, run ) => {
+		expect( $finishedText.text() ).toBe( 'Done' );
+		run();
+		expect( $finishedText.text() ).toBe( 'Finished with errors' );
+		expect( AFCH.status.getFinishedText() ).toBe( 'Finished with errors' );
+		AFCH.status.$container.remove();
+		AFCH.status.init( document.body );
+		expect( AFCH.status.getFinishedText() ).toBe( 'Done' );
+	} );
+} );
