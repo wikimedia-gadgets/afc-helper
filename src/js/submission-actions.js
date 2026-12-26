@@ -319,14 +319,19 @@
 			}
 
 			// Update decline counts
-			declineCounts = AFCH.userData.get( 'decline-counts', {} );
+			if ( isDecline ) {
+				declineCounts = AFCH.userData.get( 'decline-counts', {} );
 
-			declineCounts[ declineReason ] = ( declineCounts[ declineReason ] || 1 ) + 1;
-			if ( declineReason2 ) {
-				declineCounts[ declineReason2 ] = ( declineCounts[ declineReason2 ] || 1 ) + 1;
+				// Rejections used to be counted under this key
+				delete declineCounts.undefined;
+
+				declineCounts[ declineReason ] = ( declineCounts[ declineReason ] || 1 ) + 1;
+				if ( declineReason2 ) {
+					declineCounts[ declineReason2 ] = ( declineCounts[ declineReason2 ] || 1 ) + 1;
+				}
+
+				AFCH.userData.set( 'decline-counts', declineCounts );
 			}
-
-			AFCH.userData.set( 'decline-counts', declineCounts );
 
 			// If the first reason is a custom decline, we include the declineTextarea in the {{AfC submission}} template
 			if ( declineReason === 'reason' ) {
