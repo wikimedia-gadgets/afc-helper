@@ -728,7 +728,7 @@
 
 			// First add the postpone template
 			if ( match ) {
-				if ( match[ 1 ] !== undefined ) {
+				if ( match[ 1 ] ) {
 					postponeCode = '{{AfC postpone G13|' + ( parseInt( match[ 1 ] ) + 1 ) + '}}';
 				} else {
 					postponeCode = '{{AfC postpone G13|2}}';
