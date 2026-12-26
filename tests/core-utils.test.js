@@ -38,3 +38,26 @@ describe( 'AFCH.getFormValues', () => {
 		} );
 	} );
 } );
+
+describe( 'AFCH.makeLinkElementToCategory', () => {
+	it.each( [
+		[ 'keeps the link if there are pages', { categoryinfo: { pages: 5 } }, 1, 'random submission (5)' ],
+		[ 'removes the link if there are no pages', { categoryinfo: { pages: 0 } }, 0, 'random submission (0)' ],
+		[ 'removes the link if there is no category info', {}, 0, 'random submission (0)' ]
+	] )( '%s', ( name, page, expectedLinks, expectedText ) => {
+		const originalApi = AFCH.api,
+			response = $.Deferred(),
+			$container = $( '<div>' ).appendTo( document.body );
+		AFCH.api = { get: () => response };
+		try {
+			// The status log also inserts the link as HTML
+			$container.html( AFCH.jQueryToHtml( AFCH.makeLinkElementToCategory( 'AfC pending submissions by age/0 days ago', 'random submission' ) ) );
+			response.resolve( { query: { pages: { 1: page } } } );
+			expect( $container.find( 'a' ) ).toHaveLength( expectedLinks );
+			expect( $container.text() ).toBe( expectedText );
+		} finally {
+			$container.remove();
+			AFCH.api = originalApi;
+		}
+	} );
+} );

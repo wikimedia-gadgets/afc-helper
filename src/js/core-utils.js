@@ -187,11 +187,15 @@
 				.done( ( data ) => {
 					if ( data.query.pages && !data.query.pages[ '-1' ] ) {
 						const pageKey = Object.keys( data.query.pages )[ 0 ],
-							pagesCount = data.query.pages[ pageKey ].categoryinfo.pages;
+							categoryInfo = data.query.pages[ pageKey ].categoryinfo,
+							pagesCount = categoryInfo ? categoryInfo.pages : 0;
 						$( '#' + countSpanId ).text( ' (' + pagesCount + ')' );
 
-						// Disable link if there aren't any pages
-						$( '#afch-cat-link-' + pagename.toLowerCase().replace( / /g, '-' ).replace( /\//g, '-' ) ).replaceWith( displayTitle );
+						// Disable link if there aren't any pages. Find it by its ID, because the status log
+						// inserts a copy of the element.
+						if ( pagesCount === 0 ) {
+							$( '#' + $.escapeSelector( linkElement.attr( 'id' ) ) ).replaceWith( document.createTextNode( displayTitle ) );
+						}
 					}
 				} );
 
