@@ -554,7 +554,7 @@
 			const editConflictHtml = 'Edit conflict! Your changes were not saved. Please check the <a id="afchHistoryLink" href="">page history</a>. To avoid overwriting the other person\'s edits, please refresh this page and start again.';
 			$( '#afchEditConflict' ).html( editConflictHtml );
 
-			const historyLink = new URL(mw.util.getUrl( mw.config.get( 'wgPageName' ), { action: 'history' } ), location.href);
+			const historyLink = new URL( mw.util.getUrl( mw.config.get( 'wgPageName' ), { action: 'history' } ), location.href );
 			$( '#afchHistoryLink' ).prop( 'href', historyLink.href );
 
 			$( '#afchEditConflict' ).show();
