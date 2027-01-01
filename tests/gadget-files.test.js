@@ -20,7 +20,7 @@ describe( 'gadget files', () => {
 
 	it( 'matches the gadget definition in README.md', () => {
 		const readme = fs.readFileSync( path.join( root, 'README.md' ), 'utf8' );
-		const definition = readme.match( /^afchelper \[.*?\](.*)$/m )[ 1 ];
+		const definition = readme.match( /^\* afchelper \[.*?\](.*)$/m )[ 1 ];
 		const pages = definition.split( '|' ).map( ( page ) => page.trim() ).filter( Boolean );
 
 		expect( pages ).toEqual( [ ...SCRIPTS, STYLESHEET ].map( ( { page } ) => page ) );
