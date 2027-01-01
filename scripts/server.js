@@ -60,10 +60,6 @@ http.createServer( {}, async ( req, res ) => {
 			"AFCH.consts.scriptpath = mw.config.get( 'wgServer' ) + mw.config.get( 'wgScript' );",
 			`AFCH.consts.scriptpath = 'http://localhost:${ port }';`
 		);
-		content = content.replace(
-			'mockItUp: AFCH.consts.mockItUp || false,',
-			'mockItUp: AFCH.consts.mockItUp || true,'
-		);
 		content = `(function () {
 			if (![2, 118].includes(mw.config.get('wgNamespaceNumber'))) {
 				return;

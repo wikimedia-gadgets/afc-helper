@@ -75,7 +75,6 @@ describe( 'AFCH.actions.notifyUser()', () => {
 		};
 		AFCH.prefs = { autoSubscribe: autoSubscribe, noWatch: false };
 		AFCH.consts = {
-			mockItUp: false,
 			tag: 'AFCH',
 			nullstatus: { update: jest.fn() }
 		};
@@ -151,7 +150,6 @@ describe( 'AFCH.actions edit tags', () => {
 		};
 		AFCH.prefs = { noWatch: false };
 		AFCH.consts = {
-			mockItUp: false,
 			tag: 'AFCH',
 			nullstatus: { update: jest.fn() }
 		};
