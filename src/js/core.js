@@ -55,10 +55,6 @@
 
 			// Add more constants -- don't overwrite those already set, though
 			AFCH.consts = $.extend( AFCH.consts, {
-				// If true, the script will NOT modify actual wiki content and
-				// will instead mock all such API requests (success assumed)
-				mockItUp: AFCH.consts.mockItUp || false,
-
 				// Full page name, "Wikipedia talk:Articles for creation/sandbox"
 				pagename: mw.config.get( 'wgPageName' ).replace( /_/g, ' ' ),
 
@@ -91,10 +87,6 @@
 				// Name of the whitelist page for reviewers
 				whitelistTitle: 'Wikipedia:WikiProject Articles for creation/Participants'
 			}, AFCH.consts );
-
-			if ( window.afchSuppressDevEdits === false ) {
-				AFCH.consts.mockItUp = false;
-			}
 
 			// Check whitelist if necessary, but don't delay loading of the
 			// script for users who ARE allowed; rather, just destroy the

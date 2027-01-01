@@ -194,12 +194,6 @@
 					request[ options.mode ] = options.contents;
 				}
 
-				if ( AFCH.consts.mockItUp ) {
-					AFCH.log( 'Edit to "' + pagename + '"', request );
-					deferred.resolve();
-					return deferred;
-				}
-
 				// Resolve redirects first so both edit APIs receive the final title. We could use the redirects parameter in the edit API only, but double checking redirects two different ways is complicated and makes the tests harder to read.
 				if ( options.followRedirects ) {
 					AFCH.api.get( {
@@ -269,12 +263,6 @@
 
 				if ( AFCH.prefs.noWatch ) {
 					request.watchlist = 'nochange';
-				}
-
-				if ( AFCH.consts.mockItUp ) {
-					AFCH.log( request );
-					deferred.resolve( { to: newTitle } );
-					return deferred;
 				}
 
 				AFCH.api.postWithEditToken( request ) // Move token === edit token
@@ -477,12 +465,6 @@
 					action: 'patrol',
 					rcid: rcid
 				};
-
-				if ( AFCH.consts.mockItUp ) {
-					AFCH.log( request );
-					deferred.resolve();
-					return deferred;
-				}
 
 				AFCH.api.postWithToken( 'patrol', request ).done( ( data ) => {
 					if ( data.patrol && data.patrol.rcid ) {
