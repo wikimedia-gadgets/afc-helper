@@ -164,6 +164,8 @@
 
 				deferred.resolve();
 
+			} ).fail( ( error ) => {
+				deferred.reject( error );
 			} );
 
 			return deferred;
@@ -266,14 +268,19 @@
 			} ) );
 		}
 
-		$.when(
+		// A failed check must not hide the warnings from the other checks
+		const checks = [
 			checkReferences(),
 			checkDeletionLog(),
 			checkReviewState(),
 			checkLongComments(),
 			checkForCopyvio(),
 			checkForBlocks()
-		).then( () => {
+		].map( ( check ) => $.when( check ).catch( ( error ) => {
+			console.error( 'AFCH: Could not check for warnings.', error );
+		} ) );
+
+		$.when( ...checks ).then( () => {
 			deferred.resolve( warnings );
 		} );
 
