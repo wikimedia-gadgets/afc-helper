@@ -85,22 +85,18 @@ describe( 'gadget startup', () => {
 } );
 
 describe( 'submission actions', () => {
-	let originalSubmission, OriginalPage, originalFlag, originalChosen,
+	let originalSubmission, OriginalPage, originalFlag,
 		originalConsts, originalPrefs, originalPreferences, originalApi, editPage, getCategories;
 
 	beforeEach( () => {
 		originalSubmission = AFCH.Submission;
 		OriginalPage = AFCH.Page;
 		originalFlag = inUnitTestEnvironment;
-		originalChosen = $.fn.chosen;
 		originalConsts = AFCH.consts;
 		originalPrefs = AFCH.prefs;
 		originalPreferences = AFCH.preferences;
 		originalApi = AFCH.api;
 		inUnitTestEnvironment = undefined;
-		$.fn.chosen = function () {
-			return this;
-		};
 
 		document.body.innerHTML = '<div id="mw-content-text"></div>';
 		AFCH.consts = {
@@ -181,7 +177,6 @@ describe( 'submission actions', () => {
 		AFCH.preferences = originalPreferences;
 		AFCH.api = originalApi;
 		inUnitTestEnvironment = originalFlag;
-		$.fn.chosen = originalChosen;
 	} );
 
 	it( 'requests the submissions template at its deployed page name', async () => {
@@ -640,6 +635,74 @@ describe( 'submission actions', () => {
 			second.resolve( 'Second reason' );
 			expect( $preview.text() ).toBe( 'Second reason' );
 			expect( $preview.find( '.afch-spinner' ) ).toHaveLength( 0 );
+		} );
+
+		it( 'matches group headings and underlines only the matching text', async () => {
+			await waitFor( () => $( '#afch-launch' ).length );
+			$( '#afch-launch' ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			$( '#afchDecline' ).trigger( 'click' );
+			await waitFor( () => $( '#declineReason-search' ).length );
+
+			const $input = $( '#declineReason-search' ).trigger( 'focus' ).val( 'ArTiCle' ).trigger( 'input' );
+			const $list = $( '#declineReason-search-list' );
+			expect( $list.find( 'strong mark' ).text() ).toBe( 'article' );
+			expect( $list.find( '[role=option]' ) ).toHaveLength( 3 );
+			expect( $list.find( '[role=option] mark' ) ).toHaveLength( 2 );
+			$list.find( '[role=option]' ).last().trigger( 'click' );
+			expect( $( '#declineReason' ).val() ).toEqual( [ 'dup' ] );
+
+			$input.val( 'Duplicate articles' ).trigger( 'input' );
+			expect( $list.find( '[role=option]' ) ).toHaveLength( 2 );
+			$input.val( 'article.*' ).trigger( 'input' );
+			expect( $list.find( '[role=option]' ) ).toHaveLength( 0 );
+			$input.val( '' ).trigger( 'input' );
+			expect( $list.find( 'mark' ) ).toHaveLength( 0 );
+		} );
+
+		it( 'supports keyboard search, frequent reasons, and a two-reason limit', async () => {
+			AFCH.userData.get.mockImplementation( ( key, fallback ) => key === 'decline-counts' ? { adv: 4, bio: 1 } : fallback );
+			await waitFor( () => $( '#afch-launch' ).length );
+			$( '#afch-launch' ).trigger( 'click' );
+			await waitFor( () => $( '#afchDecline' ).length );
+			$( '#afchDecline' ).trigger( 'click' );
+			await waitFor( () => $( '#declineReason-search' ).length );
+
+			const $input = $( '#declineReason-search' ).trigger( 'focus' );
+			const $list = $( '#declineReason-search-list' );
+			const press = ( key ) => $input.trigger( $.Event( 'keydown', { key: key } ) );
+			expect( $list.find( 'strong' ).first().text() ).toBe( 'Frequently used' );
+			$input.val( 'frequent' ).trigger( 'input' );
+			expect( $list.find( 'strong mark' ).text() ).toBe( 'Frequent' );
+			const $options = $list.find( '[role=option]' );
+			expect( $options ).toHaveLength( 2 );
+			expect( $list.find( '[aria-selected=true]' ).get() ).toEqual( [ $options[ 0 ] ] );
+			expect( $input.attr( 'aria-activedescendant' ) ).toBe( $options[ 0 ].id );
+			press( 'ArrowDown' );
+			expect( $list.find( '[aria-selected=true]' ).get() ).toEqual( [ $options[ 1 ] ] );
+			press( 'ArrowUp' );
+			press( 'Enter' );
+			expect( $( '#declineReason' ).val() ).toEqual( [ 'adv' ] );
+			expect( $( '#declineTextarea' ).hasClass( 'hidden' ) ).toBe( false );
+			$input.val( 'duplicate of another' ).trigger( 'input' );
+			press( 'Enter' );
+			expect( $( '#declineReason' ).val() ).toEqual( [ 'adv', 'dup' ] );
+			expect( $( '#textfieldWrapper2' ).hasClass( 'hidden' ) ).toBe( false );
+			expect( $input.prop( 'readOnly' ) ).toBe( true );
+			press( 'Backspace' );
+			expect( $( '#declineReason' ).val() ).toEqual( [ 'adv' ] );
+			expect( $input.prop( 'readOnly' ) ).toBe( false );
+			$input.val( 'xyz' ).trigger( 'input' );
+			expect( $list.text() ).toContain( 'custom' );
+			expect( $input.attr( 'aria-activedescendant' ) ).toBeUndefined();
+			press( 'Escape' );
+			expect( $input.attr( 'aria-expanded' ) ).toBe( 'false' );
+
+			$( '#declineRejectReject' ).trigger( 'click' );
+			$( '#rejectReason-search' ).trigger( 'focus' ).val( 'hoax' ).trigger( 'input' );
+			$( '#rejectReason-search-list [role=option]' ).trigger( 'click' );
+			expect( $( '#rejectReason' ).val() ).toEqual( [ 'j' ] );
+			expect( $( '#rejectTextarea' ).hasClass( 'hidden' ) ).toBe( false );
 		} );
 
 		it( 'hides the invitation option without changing it when notification is unticked', async () => {
